@@ -1,0 +1,22 @@
+---
+import type { Language } from "../../shared/i18n/languages";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LanguageSwitch from "../components/LanguageSwitch.astro";
+import English from "../content/en/everything-club.md";
+import Korean from "../content/ko/everything-club.md";
+
+interface Props {
+  lang: Language;
+}
+const { lang } = Astro.props;
+const title = "Everything Club";
+const Content = lang === "ko" ? Korean : English;
+---
+
+<BaseLayout lang={lang} title={title}>
+  <LanguageSwitch lang={lang} />
+  <main data-localized>
+    <h1>{title}</h1>
+    <Content />
+  </main>
+</BaseLayout>

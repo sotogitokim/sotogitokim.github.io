@@ -1,0 +1,64 @@
+---
+import type { Language } from "../../shared/i18n/languages";
+interface Props {
+  lang: Language;
+}
+const { lang } = Astro.props;
+const other = lang === "en" ? "ko" : "en";
+const path = Astro.url.pathname;
+const alternate = lang === "ko" ? path.replace(/^\/ko\//, "/") : "/ko" + path;
+---
+
+<a data-language-switch href={alternate} lang={other} hreflang={other}>
+  {other === "ko" ? "한국어" : "English"}
+</a>
+
+<script>
+  const link = document.querySelector<HTMLAnchorElement>(
+    "[data-language-switch]",
+  );
+  const content = document.querySelector("[data-localized]");
+
+  if (link && content) {
+    link.addEventListener("click", async (event) => {
+      if (
+        event.button ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey
+      )
+        return;
+      event.preventDefault();
+      if (link.hasAttribute("aria-busy")) return;
+      const url = link.href;
+      link.setAttribute("aria-busy", "true");
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("Translation unavailable");
+        const next = new DOMParser().parseFromString(
+          await response.text(),
+          "text/html",
+        );
+        const translation = next.querySelector("[data-localized]");
+        const reverse = next.querySelector<HTMLAnchorElement>(
+          "[data-language-switch]",
+        );
+        if (!translation || !reverse)
+          throw new Error("Missing translated content");
+
+        history.replaceState(history.state, "", url);
+        document.documentElement.lang = next.documentElement.lang;
+        document.title = next.title;
+        content.replaceChildren(...translation.childNodes);
+        link.href = reverse.href;
+        link.lang = link.hreflang = reverse.lang;
+        link.textContent = reverse.textContent;
+      } catch {
+        location.assign(url);
+      } finally {
+        link.removeAttribute("aria-busy");
+      }
+    });
+  }
+</script>

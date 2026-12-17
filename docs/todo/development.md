@@ -63,11 +63,12 @@ src/
 ├── content.config.ts           # 작가별 content/에서 원고를 읽도록 설정
 └── pages/                      # URL과 화면 연결
     ├── index.astro
-    ├── everything-donut/
-    ├── sukipi/
     ├── admin/
-    └── ko/
+    └── [...lang]/              # 기본 영어는 접두사 생략, 한국어는 /ko/
         ├── everything-donut/
+        │   ├── about.astro
+        │   └── everything-club/
+        │       └── index.astro
         └── sukipi/
 ```
 
