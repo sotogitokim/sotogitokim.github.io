@@ -1,0 +1,33 @@
+---
+import type { Language } from "../../shared/i18n/languages";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LanguageSwitch from "../components/LanguageSwitch.astro";
+import English from "../content/en/about.md";
+import Korean from "../content/ko/about.md";
+import ReturningTattooEn from "../content/en/returning-tattoo.md";
+import ReturningTattooKo from "../content/ko/returning-tattoo.md";
+
+interface Props {
+  lang: Language;
+}
+const { lang } = Astro.props;
+const title = "About";
+const Content = lang === "ko" ? Korean : English;
+const ReturningTattoo = lang === "ko" ? ReturningTattooKo : ReturningTattooEn;
+---
+
+<BaseLayout lang={lang} title={title}>
+  <LanguageSwitch lang={lang} />
+  <main data-localized>
+    <h1>{title}</h1>
+    <Content />
+    <section id="returning-tattoo">
+      <h2>
+        {lang === "ko"
+          ? "타투를 다시 시작하기까지"
+          : "How I Returned to Tattooing"}
+      </h2>
+      <ReturningTattoo />
+    </section>
+  </main>
+</BaseLayout>
