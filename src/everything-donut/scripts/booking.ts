@@ -169,13 +169,11 @@ form.querySelector("#add")!.addEventListener("click", () => {
   row.querySelector("select")!.focus();
 });
 list.addEventListener("click", (event) => {
-  if (
-    !(event.target instanceof Element) ||
-    !event.target.matches("[data-remove]") ||
-    list.childElementCount === 1
-  )
-    return;
-  const row = event.target.closest("fieldset")!;
+  if (!(event.target instanceof Element) || list.childElementCount <= 1) return;
+  const row = event.target
+    .closest("button[data-remove]")
+    ?.closest("[data-tattoo]");
+  if (!row) return;
   const neighbor = row.nextElementSibling ?? row.previousElementSibling;
   row.remove();
   update();
