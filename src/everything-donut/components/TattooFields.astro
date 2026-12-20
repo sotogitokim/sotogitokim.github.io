@@ -1,0 +1,70 @@
+---
+import { booking } from "../i18n/booking";
+import type { Language } from "../../shared/i18n/languages";
+interface Props {
+  lang: Language;
+}
+const { labels: t, choices } = booking[Astro.props.lang];
+---
+
+<fieldset data-tattoo>
+  <legend>
+    <span data-label="tattoo">{t.tattoo}</span> <span data-number>1</span>
+  </legend>
+  <p>
+    <label>
+      <span data-label="type">{t.type}</span>{" "}
+      <select name="type">
+        <option value="" data-label="skip">
+          {t.skip}
+        </option>
+        {Object.entries(choices.type).map(([value, label]) => (
+          <option value={value} data-choice="type" data-value={value}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </label>
+  </p>
+  <p>
+    <label>
+      <span data-label="placement">{t.placement}</span>{" "}
+      <input name="placement" data-hint="where" placeholder={t.where} />
+    </label>
+    <label>
+      <input type="checkbox" name="placementUnknown" />{" "}
+      <span data-label="undecided">{t.undecided}</span>
+    </label>
+  </p>
+  <p>
+    <label>
+      <span data-label="size">{t.size}</span> (
+      <span data-label="longest">{t.longest}</span>)
+      <br />
+      <span data-label="approx">{t.approx}</span>{" "}
+      <input
+        type="text"
+        inputmode="decimal"
+        size="7"
+        name="size"
+        data-hint="sizeHint"
+        placeholder={t.sizeHint}
+      />{" "}
+      cm
+    </label>
+    <label>
+      <input type="checkbox" name="sizeUnknown" />{" "}
+      <span data-label="undecided">{t.undecided}</span>
+    </label>
+  </p>
+  <p>
+    <label>
+      <span data-label="description">{t.description}</span>
+      <br />
+      <textarea name="description" rows="3"></textarea>
+    </label>
+  </p>
+  <button type="button" data-remove hidden>
+    <span data-label="remove">{t.remove}</span>
+  </button>
+</fieldset>

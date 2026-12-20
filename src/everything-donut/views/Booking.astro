@@ -1,0 +1,150 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import English from "../content/en/booking.md";
+import Korean from "../content/ko/booking.md";
+import type { Language } from "../../shared/i18n/languages";
+import TattooFields from "../components/TattooFields.astro";
+import { booking } from "../i18n/booking";
+interface Props {
+  lang: Language;
+}
+const { lang } = Astro.props;
+const other = lang === "en" ? "ko" : "en";
+const { labels: t, choices } = booking[lang];
+const Guide = lang === "en" ? English : Korean;
+const OtherGuide = lang === "en" ? Korean : English;
+const questions = ["skin", "health", "experience"] as const;
+---
+
+<BaseLayout lang={lang} title={t.title}>
+  <button type="button" id="switch-language" lang={other}>
+    {other === "ko" ? "한국어" : "English"}
+  </button>
+  <main>
+    <h1 data-label="heading">{t.heading}</h1>
+    <div id="guide">
+      <Guide />
+    </div>
+    <template id="other-guide">
+      <OtherGuide />
+    </template>
+    <h2 data-label="title">{t.title}</h2>
+    <p data-label="privacy">{t.privacy}</p>
+    <noscript>{t.noScript}</noscript>
+    <form id="booking" autocomplete="off" method="dialog">
+      <h3>
+        <span data-label="customer">{t.customer}</span>
+      </h3>
+      <p>
+        <label>
+          <span data-label="name">{t.name}</span> *{" "}
+          <input name="name" required />
+        </label>
+      </p>
+      <p>
+        <label>
+          <span data-label="birth">{t.birth}</span> * (
+          <span data-label="format">{t.format}</span>)
+          <br />
+          <input
+            name="birth"
+            inputmode="numeric"
+            pattern="[0-9]{8}"
+            maxlength="8"
+            data-hint="birthHint"
+            placeholder={t.birthHint}
+            required
+          />
+        </label>
+      </p>
+      {questions.map((key) => (
+        <fieldset>
+          <legend>
+            <span data-label={key}>{t[key]}</span> *
+          </legend>
+          {Object.entries(choices[key]).map(([value, label]) => (
+            <label>
+              <input type="radio" name={key} value={value} required />{" "}
+              <span data-choice={key} data-value={value}>
+                {label}
+              </span>{" "}
+            </label>
+          ))}
+          {key !== "experience" && (
+            <label hidden data-detail={key}>
+              <br />
+              <span data-label="detail">{t.detail}</span>
+              <br />
+              <textarea name={key + "Detail"} disabled></textarea>
+            </label>
+          )}
+        </fieldset>
+      ))}
+      <h3>
+        <span data-label="dates">{t.dates}</span> (
+        <span data-label="format">{t.format}</span>)
+      </h3>
+      {[1, 2, 3].map((n) => (
+        <p>
+          <label>
+            <span data-rank={n - 1}>{t.ranks[n - 1]}</span>{" "}
+            <input
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]{8}"
+              maxlength="8"
+              data-date
+              data-hint="dateHint"
+              placeholder={t.dateHint}
+              name={"date" + n}
+            />
+          </label>
+        </p>
+      ))}
+      <p>
+        <label>
+          <span data-label="notes">{t.notes}</span>
+          <br />
+          <textarea name="notes" rows="3"></textarea>
+        </label>
+      </p>
+      <h3>
+        <span data-label="tattoos">{t.tattoos}</span>
+      </h3>
+      <div id="tattoos">
+        <TattooFields lang={lang} />
+      </div>
+      <button type="button" id="add">
+        <span data-label="add">{t.add}</span>
+      </button>
+      <p>
+        <label>
+          <input type="checkbox" name="confirmed" required />{" "}
+          <span data-label="confirm">{t.confirm}</span> *
+        </label>
+      </p>
+      <details id="preview">
+        <summary>
+          <span data-label="preview">{t.preview}</span>
+        </summary>
+        <textarea
+          id="message"
+          aria-label={t.preview}
+          readonly
+          rows="16"
+        ></textarea>
+      </details>
+      <p id="errors"></p>
+      <button type="button" id="copy" disabled aria-describedby="errors">
+        <span data-label="copy">{t.copy}</span>
+      </button>
+      <p role="status" id="feedback"></p>
+      <p>
+        <span data-label="send">{t.send}</span>
+      </p>
+    </form>
+  </main>
+</BaseLayout>
+<script>
+  import "../scripts/booking";
+</script>
