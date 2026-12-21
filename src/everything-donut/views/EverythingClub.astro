@@ -6,6 +6,8 @@ import English from "../content/en/everything-club.md";
 import Korean from "../content/ko/everything-club.md";
 import RulesEn from "../content/en/everything-club-rules.md";
 import RulesKo from "../content/ko/everything-club-rules.md";
+import NoticeEn from "../content/en/everything-club-notice.md";
+import NoticeKo from "../content/ko/everything-club-notice.md";
 
 interface Props {
   lang: Language;
@@ -14,6 +16,7 @@ const { lang } = Astro.props;
 const title = "Everything Club";
 const Content = lang === "ko" ? Korean : English;
 const Rules = lang === "ko" ? RulesKo : RulesEn;
+const Notice = lang === "ko" ? NoticeKo : NoticeEn;
 ---
 
 <BaseLayout lang={lang} title={title}>
@@ -25,5 +28,6 @@ const Rules = lang === "ko" ? RulesKo : RulesEn;
       <h2>Rules</h2>
       <Rules />
     </section>
+    <Notice />
   </main>
 </BaseLayout>
