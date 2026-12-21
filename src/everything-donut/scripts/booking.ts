@@ -76,38 +76,35 @@ function update() {
   const read = (key: string) => String(data.get(key) ?? "").trim();
   const name = read("name"),
     birth = read("birth");
-  const missing: string[] = [];
-  if (!name) missing.push(t.name);
-  if (!birth) missing.push(t.birth);
-  else if (!validDate(birth) || birth > today) problems.push(t.birthError);
+  let missing = !name || !birth;
+  if (birth && (!validDate(birth) || birth > today)) problems.push(t.birthError);
   const lines = [
     "[Everything Donut — " + t.title + "]",
     "",
     t.name + ": " + name,
     t.birth + ": " + birth,
   ];
-  for (const key of ["skin", "health", "experience"] as const) {
+  for (const key of ["health", "experience"] as const) {
     const value = read(key);
-    if (!value) missing.push(t[key]);
+    if (!value) missing = true;
     const options: Record<string, string> = choices[key];
     let answer = options[value] ?? "";
-    if (key !== "experience") {
+    if (key === "health") {
       const label = form.querySelector<HTMLLabelElement>(
         `[data-detail="${key}"]`,
       )!;
       const detail = label.querySelector("textarea")!;
-      detail.disabled = label.hidden = !(value === "yes" || value === "unsure");
+      detail.disabled = label.hidden = value !== "yes";
       if (!detail.disabled && detail.value.trim())
         answer += " (" + detail.value.trim() + ")";
     }
     lines.push(t[key] + ": " + answer);
   }
-  if (missing.length) problems.unshift(t.required + ": " + missing.join(", "));
   lines.push("", t.dates);
   form.querySelectorAll<HTMLInputElement>("[data-date]").forEach((input, i) => {
     const value = input.value;
     if (value && (!validDate(value) || value < today))
-      problems.push(t.ranks[i] + ": " + t.dateError);
+      problems.push(t.ranks[i] + (lang === "ko" ? " " : ": ") + t.dateError);
     lines.push(t.ranks[i] + ": " + (value || t.none));
   });
   lines.push("", t.notes + ": " + (read("notes") || t.none));
@@ -116,8 +113,12 @@ function update() {
     .forEach((row, i) => lines.push("", tattooText(row, i, problems)));
   if (data.has("confirmed")) lines.push("", t.confirm);
   else problems.push(t.check);
-  errors.textContent = problems.join(" ");
-  copy.disabled = problems.length > 0;
+  errors.replaceChildren();
+  for (const problem of problems) {
+    if (errors.hasChildNodes()) errors.append(document.createElement("br"));
+    errors.append(problem);
+  }
+  copy.disabled = missing || problems.length > 0;
   message.value = lines.join("\n");
 }
 // Translate only the labels. Keep form controls and their values in memory.

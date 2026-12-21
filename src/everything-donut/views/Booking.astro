@@ -13,7 +13,7 @@ const other = lang === "en" ? "ko" : "en";
 const { labels: t, choices } = booking[lang];
 const Guide = lang === "en" ? English : Korean;
 const OtherGuide = lang === "en" ? Korean : English;
-const questions = ["skin", "health", "experience"] as const;
+const questions = ["health", "experience"] as const;
 ---
 
 <BaseLayout lang={lang} title={t.title}>
@@ -70,7 +70,7 @@ const questions = ["skin", "health", "experience"] as const;
               </span>{" "}
             </label>
           ))}
-          {key !== "experience" && (
+          {key === "health" && (
             <label hidden data-detail={key}>
               <br />
               <span data-label="detail">{t.detail}</span>
