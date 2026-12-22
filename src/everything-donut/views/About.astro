@@ -4,7 +4,6 @@ import { Picture } from "astro:assets";
 import logo from "../assets/images/everything_donut_logo_blur_trimmed.webp";
 import type { Language } from "../../shared/i18n/languages";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import LanguageSwitch from "../components/LanguageSwitch.astro";
 import English from "../content/en/about.md";
 import Korean from "../content/ko/about.md";
 import ReturningTattooEn from "../content/en/returning-tattoo.md";
@@ -33,7 +32,6 @@ const ReturningTattoo = lang === "ko" ? ReturningTattooKo : ReturningTattooEn;
     sizes="(max-width: 667px) 60vw, 400px"
     loading="eager"
   />
-  <LanguageSwitch lang={lang} />
   <main class="donut-type" data-localized>
     <h1>{title}</h1>
     <Content />

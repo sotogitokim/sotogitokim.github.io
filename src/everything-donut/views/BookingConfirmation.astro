@@ -1,6 +1,5 @@
 ---
 import type { Language } from "../../shared/i18n/languages";
-import { confirmationPath } from "../../shared/receipt";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import English from "../content/en/before-appointment.md";
 import Korean from "../content/ko/before-appointment.md";
@@ -9,15 +8,11 @@ interface Props {
 }
 const { lang } = Astro.props;
 const ko = lang === "ko";
-const other = ko ? "en" : "ko";
 const Guide = ko ? Korean : English;
 const title = ko ? "예약 확인서" : "Booking Confirmation";
 ---
 
 <BaseLayout lang={lang} title={title}>
-  <a id="language" lang={other} hreflang={other} href={confirmationPath(other)}>
-    {ko ? "English" : "한국어"}
-  </a>
   <main>
     <h1>{title}</h1>
     <p id="receipt" hidden></p>
@@ -29,7 +24,6 @@ const title = ko ? "예약 확인서" : "Booking Confirmation";
 <script>
   import { decodeReceipt, receiptFields } from "../../shared/receipt";
   const receipt = document.getElementById("receipt")!;
-  const language = document.querySelector<HTMLAnchorElement>("#language")!;
   const notice = document.getElementById("notice")!;
   function showText(element: HTMLElement, text: string) {
     element.replaceChildren();
@@ -42,7 +36,6 @@ const title = ko ? "예약 확인서" : "Booking Confirmation";
 
   function render() {
     const params = decodeReceipt(location.hash);
-    language.hash = location.hash;
     if (!params) {
       showText(
         receipt,

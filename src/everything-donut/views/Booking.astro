@@ -9,7 +9,6 @@ interface Props {
   lang: Language;
 }
 const { lang } = Astro.props;
-const other = lang === "en" ? "ko" : "en";
 const { labels: t, choices } = booking[lang];
 const Guide = lang === "en" ? English : Korean;
 const OtherGuide = lang === "en" ? Korean : English;
@@ -17,9 +16,6 @@ const questions = ["health", "experience"] as const;
 ---
 
 <BaseLayout lang={lang} title={t.title}>
-  <button type="button" id="switch-language" lang={other}>
-    {other === "ko" ? "한국어" : "English"}
-  </button>
   <main>
     <h1 data-label="heading">{t.heading}</h1>
     <div id="guide">

@@ -4,35 +4,57 @@ interface Props {
   lang: Language;
 }
 const { lang } = Astro.props;
-const other = lang === "en" ? "ko" : "en";
-const path = Astro.url.pathname;
-const alternate = lang === "ko" ? path.replace(/^\/ko\//, "/") : "/ko" + path;
+const path = Astro.url.pathname.replace(/^\/ko\//, "/");
 ---
 
-<a data-language-switch href={alternate} lang={other} hreflang={other}>
-  {other === "ko" ? "한국어" : "English"}
-</a>
+<form data-language-switch>
+  <button
+    type="submit"
+    formaction={path}
+    lang="en"
+    aria-label="English"
+    disabled={lang === "en"}
+  >
+    EN
+  </button>
+  <span aria-hidden="true">/</span>
+  <button
+    type="submit"
+    formaction={"/ko" + path}
+    lang="ko"
+    aria-label="한국어"
+    disabled={lang === "ko"}
+  >
+    KO
+  </button>
+</form>
+
+<style>
+  form {
+    text-align: right;
+  }
+</style>
 
 <script>
-  const link = document.querySelector<HTMLAnchorElement>(
+  const switcher = document.querySelector<HTMLFormElement>(
     "[data-language-switch]",
-  );
+  )!;
   const content = document.querySelector("[data-localized]");
 
-  if (link && content) {
-    link.addEventListener("click", async (event) => {
-      if (
-        event.button ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        event.shiftKey
-      )
-        return;
-      event.preventDefault();
-      if (link.hasAttribute("aria-busy")) return;
-      const url = link.href;
-      link.setAttribute("aria-busy", "true");
+  switcher.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = event.submitter;
+    if (
+      !(button instanceof HTMLButtonElement) ||
+      switcher.hasAttribute("aria-busy")
+    )
+      return;
+
+    const url = new URL(button.formAction);
+    url.search = location.search;
+    url.hash = location.hash;
+    if (content) {
+      switcher.setAttribute("aria-busy", "true");
       try {
         const response = await fetch(url);
         if (!response.ok) throw new Error("Translation unavailable");
@@ -41,24 +63,31 @@ const alternate = lang === "ko" ? path.replace(/^\/ko\//, "/") : "/ko" + path;
           "text/html",
         );
         const translation = next.querySelector("[data-localized]");
-        const reverse = next.querySelector<HTMLAnchorElement>(
-          "[data-language-switch]",
-        );
-        if (!translation || !reverse)
-          throw new Error("Missing translated content");
-
-        history.replaceState(history.state, "", url);
-        document.documentElement.lang = next.documentElement.lang;
+        if (!translation) throw new Error("Missing translated content");
         document.title = next.title;
         content.replaceChildren(...translation.childNodes);
-        link.href = reverse.href;
-        link.lang = link.hreflang = reverse.lang;
-        link.textContent = reverse.textContent;
       } catch {
         location.assign(url);
+        return;
       } finally {
-        link.removeAttribute("aria-busy");
+        switcher.removeAttribute("aria-busy");
       }
-    });
-  }
+    } else if (
+      switcher.dispatchEvent(
+        new CustomEvent("language-request", {
+          detail: button.lang,
+          cancelable: true,
+        }),
+      )
+    ) {
+      location.assign(url);
+      return;
+    }
+
+    history.replaceState(history.state, "", url);
+    document.documentElement.lang = button.lang;
+    for (const option of switcher.querySelectorAll("button")) {
+      option.disabled = option === button;
+    }
+  });
 </script>

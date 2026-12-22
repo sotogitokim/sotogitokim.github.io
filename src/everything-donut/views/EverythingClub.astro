@@ -1,7 +1,6 @@
 ---
 import type { Language } from "../../shared/i18n/languages";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import LanguageSwitch from "../components/LanguageSwitch.astro";
 import English from "../content/en/everything-club.md";
 import Korean from "../content/ko/everything-club.md";
 import RulesEn from "../content/en/everything-club-rules.md";
@@ -20,7 +19,6 @@ const Notice = lang === "ko" ? NoticeKo : NoticeEn;
 ---
 
 <BaseLayout lang={lang} title={title}>
-  <LanguageSwitch lang={lang} />
   <main data-localized>
     <h1>{title}</h1>
     <Content />

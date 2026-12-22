@@ -1,6 +1,7 @@
 ---
 import "../../shared/styles/fonts.css";
 import "../../shared/styles/colors.css";
+import LanguageSwitch from "../components/LanguageSwitch.astro";
 import Favicon from "../components/Favicon.astro";
 import type { Language } from "../../shared/i18n/languages";
 interface Props {
@@ -19,7 +20,10 @@ const { lang, title } = Astro.props;
     <title>{title} | Everything Donut</title>
   </head>
   <body>
-    <div><slot /></div>
+    <div>
+      <LanguageSwitch lang={lang} />
+      <slot />
+    </div>
     <footer>
       <div>
         Instagram{" "}

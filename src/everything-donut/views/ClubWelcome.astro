@@ -1,7 +1,6 @@
 ---
 import type { Language } from "../../shared/i18n/languages";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import LanguageSwitch from "../components/LanguageSwitch.astro";
 import WelcomeEn from "../content/en/club-welcome.md";
 import WelcomeKo from "../content/ko/club-welcome.md";
 
@@ -16,7 +15,6 @@ const Welcome = ko ? WelcomeKo : WelcomeEn;
 ---
 
 <BaseLayout lang={lang} title={title}>
-  <LanguageSwitch lang={lang} />
   <main data-localized>
     <Welcome />
     <a href={clubPath}>Everything Club</a>

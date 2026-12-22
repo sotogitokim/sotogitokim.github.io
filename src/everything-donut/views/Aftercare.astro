@@ -1,7 +1,6 @@
 ---
 import type { Language } from "../../shared/i18n/languages";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import LanguageSwitch from "../components/LanguageSwitch.astro";
 import English from "../content/en/aftercare.md";
 import Korean from "../content/ko/aftercare.md";
 
@@ -14,7 +13,6 @@ const Content = lang === "ko" ? Korean : English;
 ---
 
 <BaseLayout lang={lang} title={title}>
-  <LanguageSwitch lang={lang} />
   <main data-localized>
     <h1>{title}</h1>
     <Content />
