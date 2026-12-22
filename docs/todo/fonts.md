@@ -2,6 +2,10 @@
 
 [전체 목록](../../TODO.md) · [디자인](everything-donut/design.md) · [공통 CSS](../../src/shared/styles/fonts.css)
 
+## [폰트 견본 보기](http://localhost:4321/design/type-specimen/)
+
+`npm run dev` 실행 후 `/design/type-specimen/`에서 한·영 문장을 비교한다. [견본 페이지](../../src/pages/design/%5Bspecimen%5D.astro)는 공개 빌드에서 제외한다. 후보는 기기에서 읽거나 직접 선택한 파일로 확인하며 파일은 서버에 전송하지 않는다.
+
 ## 사용 중
 
 Everything Donut 한·영 전체 페이지와 관리자 영수증 화면에 적용한다.
@@ -20,7 +24,13 @@ Everything Donut 한·영 전체 페이지와 관리자 영수증 화면에 적�
 
 ## 나중에 검토할 폰트
 
-아래 후보는 모두 아직 설치하거나 적용하지 않았다.
+아래 원본은 프로젝트에 포함하지 않았다. 기기에서 원본을 불러올 수 없을 때 견본은 다음 대체 서체를 표시한다. 모두 SIL OFL 1.1이며 개발용으로만 설치했다.
+
+| 원본 | 견본용 대체 서체 |
+| --- | --- |
+| Courier | Courier Prime 400 |
+| Cooper Black Condensed Regular | Caprasimo 400 |
+| Tablet Gothic W02 SemiBold | Barlow Condensed 600 |
 
 | 서체 | 특징 및 연출 | 적용 전 확인 |
 | --- | --- | --- |
