@@ -1,5 +1,11 @@
-/* 후보 색상. 실제 화면에는 아직 적용하지 않는다. */
 :root {
-  --color-sky-blue: #3CA2E6;
+  --color-selection: #b3d7ff;
+
+  /* 글씨색 후보 */
+  --color-sky-blue: #3ca2e6;
   --color-royal-blue: #233eb5;
+}
+
+::selection {
+  background-color: var(--color-selection);
 }
