@@ -1,0 +1,26 @@
+@import "@fontsource/roboto-mono/latin-400.css";
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+
+:root {
+  --font-body: "Roboto Mono", "Pretendard Variable", sans-serif;
+  --font-heading: "Pretendard Variable", sans-serif;
+}
+
+body,
+button,
+input,
+select,
+textarea,
+pre,
+code {
+  font-family: var(--font-body);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+}
