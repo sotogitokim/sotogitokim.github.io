@@ -2,6 +2,7 @@
 @import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
 :root {
+  --font-contact: Courier, "Courier New", monospace;
   --font-body: "Roboto Mono", "Pretendard Variable", sans-serif;
   --font-heading: "Pretendard Variable", sans-serif;
 }
