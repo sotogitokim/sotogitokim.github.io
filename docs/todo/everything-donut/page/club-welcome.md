@@ -1,34 +1,15 @@
 # Everything Club 가입 축하
 
-[전체 페이지](../development.md) · [디자인](../design.md)
+[전체 페이지](../development.md) · [디자인](../design.md) · [화면 코드](../../../../src/everything-donut/views/ClubWelcome.astro)
 
-작업 후 고객에게 개별 링크로 전달하는 상징적인 퍼포먼스다.
+작업을 마친 고객에게 공통 링크를 전달한다. 가입 절차나 회원 등록용 개인정보 수집은 없다.
 
-- [ ] 아래 초안을 검토한다. 회원 가입, 로그인, 회원번호, 명부, 참여 의무, 회비, 회원 등록용 개인정보 수집 없이 작업 완료를 축하한다.
+## 구현 완료
 
-## Welcome to Everything Club.
+- [x] 기본 주소 `/everything-donut/welcome-to-everything-club/`와 한국어 주소 `/ko/everything-donut/welcome-to-everything-club/`를 제공한다.
+- [x] [한국어](../../../../src/everything-donut/content/ko/club-welcome.md)와 [영어](../../../../src/everything-donut/content/en/club-welcome.md) 전용 원고를 사용한다. 첫 축하 문장만 굵게 표시한다.
+- [x] 클럽의 의미와 삶을 대하는 태도를 전하고 하단에서 같은 언어의 [Everything Club 소개](everything-club.md)로 연결한다. 다섯 원칙은 소개 페이지에 둔다.
 
-Everything Club의 회원이 되신 것을 축하합니다.
+## 추후 검토
 
-Everything Club은 Everything Donut에서 타투를 받은 분들을 위한 상징적인 클럽입니다.
-
-별도의 가입 절차나 회비, 의무적인 활동은 없습니다. 회원 등록을 위한 개인정보를 별도로 수집하지 않으며, 어떠한 참여도 요구하지 않습니다.
-
-Everything Club은 우리가 지향하는 가치를 함께 나누기 위한 하나의 퍼포먼스입니다.
-
-부담 없이 즐겨 주세요.
-
-## The Five Rules of Everything Club
-
-1. 우리는 하찮은 존재이다.
-2. 우리는 하찮기 때문에 무엇이든 할 수 있다.
-3. 다정하라.
-4. 사랑하라.
-5. 그리고 존재하라.
-
-## 연결과 검증
-
-- [ ] 기존 Club 소개로 연결하고 다섯 원칙이 같으면 기존 원고를 재사용한다. 공개 멤버 목록과 고객별 도안 전달은 별개로 관리한다.
-- [ ] 관리자가 첨부하거나 선택한 도안만 고객별 링크에 표시한다. 이미지 교체·삭제 시 이전 이미지의 노출을 점검한다.
-- [ ] Club 최종 문구와 한국어 원고를 확정한 뒤 영어 번역을 진행한다.
-- [ ] [관리자](../../development.md#예약-및-도안-관리자)에서 고객별 링크를 발급하고 예약 정보와 다른 고객의 도안이 노출되지 않는지 확인한다.
+- [ ] 고객별 타투 사진을 제공할지 결정한다. 사진을 서버에 보관하지 않는 전달 방식도 검토한다. 사진 업로드와 고객별 링크 발급은 현재 구현 범위에서 제외했다.
