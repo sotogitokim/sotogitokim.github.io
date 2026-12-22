@@ -1,5 +1,6 @@
 ---
 import "../../shared/styles/fonts.css";
+import Favicon from "../components/Favicon.astro";
 import type { Language } from "../../shared/i18n/languages";
 interface Props {
   lang: Language;
@@ -13,6 +14,7 @@ const { lang, title } = Astro.props;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Favicon />
     <title>{title} | Everything Donut</title>
   </head>
   <body>
