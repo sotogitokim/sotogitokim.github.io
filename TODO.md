@@ -6,7 +6,7 @@
 
 **현재 작업은 [Everything Donut 디자인](docs/todo/everything-donut/design.md)이다.** MVP 5개 페이지와 관리자 영수증 입력, Club 가입 축하 화면의 기본 구현을 마쳤다. 페이지별 기능과 결정 사항은 목록에서 각 문서로 이동해 관리한다.
 
-[데이터와 이미지 저장 기준](docs/todo/environment.md#5-데이터와-이미지-저장-기준) · [멤버 데이터 항목](docs/todo/everything-donut/page/members.md#데이터와-이미지)
+[공통 폰트](docs/todo/fonts.md) · [데이터와 이미지 저장 기준](docs/todo/environment.md#5-데이터와-이미지-저장-기준) · [멤버 데이터 항목](docs/todo/everything-donut/page/members.md#데이터와-이미지)
 
 ## 작업 순서
 
