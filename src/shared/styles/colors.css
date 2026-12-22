@@ -1,0 +1,5 @@
+/* 후보 색상. 실제 화면에는 아직 적용하지 않는다. */
+:root {
+  --color-sky-blue: #3CA2E6;
+  --color-royal-blue: #233eb5;
+}

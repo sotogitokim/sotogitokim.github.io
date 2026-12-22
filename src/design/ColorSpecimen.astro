@@ -1,0 +1,89 @@
+---
+import "../shared/styles/fonts.css";
+import "../shared/styles/colors.css";
+const colors = [
+  { name: "Sky Blue", token: "--color-sky-blue" },
+  { name: "Royal Blue", token: "--color-royal-blue" },
+];
+---
+
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>글씨 색상 견본 | Everything Donut</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <small>EVERYTHING DONUT / COLOR SPECIMEN</small>
+        <h1>글씨 색상 견본</h1>
+        <a href="/design/type-specimen/">폰트 견본 →</a>
+        <p>
+          이미지에서 추정한 글씨색입니다. 실제 사이트에는 아직 적용하지
+          않았습니다.
+        </p>
+      </header>
+      <ul>
+        {colors.map(({ name, token }) => (
+          <li style={{ color: "var(" + token + ")" }}>
+            <span></span>
+            <code data-token={token}></code>
+            <span lang="en">{name}</span>
+          </li>
+        ))}
+      </ul>
+    </main>
+  </body>
+  <script>
+    const palette = getComputedStyle(document.documentElement);
+    document.querySelectorAll<HTMLElement>("[data-token]").forEach((code) => {
+      code.textContent = palette
+        .getPropertyValue(code.dataset.token!)
+        .trim()
+        .toUpperCase();
+    });
+  </script>
+  <style>
+    body {
+      margin: 0;
+      color: #24221f;
+      font-family: var(--font-heading);
+    }
+    main {
+      max-width: 940px;
+      margin: auto;
+      padding: clamp(18px, 5vw, 64px);
+    }
+    small,
+    a {
+      color: #914522;
+    }
+    small {
+      font: 14px var(--font-body);
+      margin-right: 10px;
+    }
+    h1 {
+      font-size: clamp(36px, 6vw, 64px);
+      margin: 12px 0;
+    }
+    ul {
+      padding: 0;
+    }
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 12px 0;
+    }
+    li span:first-child {
+      background: currentColor;
+      width: 20px;
+      height: 20px;
+    }
+    code {
+      user-select: all;
+    }
+  </style>
+</html>
