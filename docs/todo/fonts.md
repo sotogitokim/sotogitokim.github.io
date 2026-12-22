@@ -14,6 +14,8 @@ Everything Donut 한·영 전체 페이지와 관리자 영수증 화면에 적�
 | --- | --- | --- | --- |
 | 본문, 언어 전환, 버튼, 입력창, 미리보기 | Roboto Mono 400 | Pretendard Variable | `--font-body` |
 | 제목 h1~h6 | Pretendard Variable | Pretendard Variable | `--font-heading` |
+| About 본문의 Everything Donut | Tablet Gothic W02 SemiBold (기기에 없으면 Barlow Condensed 600) | — | [About 전용](../../src/everything-donut/views/About.astro) |
+| About 제목 h1·h2 | Cooper Black Condensed Regular (기기에 없으면 Caprasimo 400) | Pretendard Variable | [About 전용](../../src/everything-donut/views/About.astro) |
 | 하단 연락처 | Courier (기기에 없으면 Courier New, monospace) | — | `--font-contact` |
 
 Roboto Mono와 Pretendard Variable은 [SIL OFL 1.1](https://openfontlicense.org/ofl-faq/)로 상업용 웹사이트에 무료로 사용할 수 있다. 배포 시 저작권과 라이선스 고지를 함께 제공한다.
@@ -21,11 +23,13 @@ Roboto Mono와 Pretendard Variable은 [SIL OFL 1.1](https://openfontlicense.org/
 | 패키지 | 제공 방식 | 라이선스 |
 | --- | --- | --- |
 | @fontsource/roboto-mono 5.3.1 | 라틴 문자 보통 굵기 | [원본](https://github.com/googlefonts/RobotoMono/blob/main/OFL.txt) · [배포본](../../public/fonts/RobotoMono-LICENSE.txt) |
+| @fontsource/barlow-condensed 5.3.1 | About 브랜드명 대체용 | [배포본](../../public/fonts/BarlowCondensed-LICENSE.txt) |
+| @fontsource/caprasimo 5.3.1 | About 영문 제목 대체용 | [배포본](../../public/fonts/Caprasimo-LICENSE.txt) |
 | pretendard 1.3.9 | 가변 폰트, 브라우저가 필요한 문자 범위별로 다운로드 | [원본](https://github.com/orioncactus/pretendard/blob/main/LICENSE) · [배포본](../../public/fonts/Pretendard-LICENSE.txt) |
 
 ## 나중에 검토할 폰트
 
-아래 원본은 프로젝트에 포함하지 않았다. 기기에서 원본을 불러올 수 없을 때 견본은 다음 대체 서체를 표시한다. 모두 SIL OFL 1.1이며 개발용으로만 설치했다.
+아래 원본은 프로젝트에 포함하지 않았다. 기기에서 원본을 불러올 수 없을 때 견본은 다음 대체 서체를 표시한다. 모두 SIL OFL 1.1이며 Caprasimo와 Barlow Condensed는 About에서도 사용한다.
 
 | 원본 | 견본용 대체 서체 |
 | --- | --- |
