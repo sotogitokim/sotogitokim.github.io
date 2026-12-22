@@ -14,8 +14,9 @@ Everything Donut 한·영 전체 페이지와 관리자 영수증 화면에 적�
 | --- | --- | --- | --- |
 | 본문, 언어 전환, 버튼, 입력창, 미리보기 | Roboto Mono 400 | Pretendard Variable | `--font-body` |
 | 제목 h1~h6 | Pretendard Variable | Pretendard Variable | `--font-heading` |
+| 하단 연락처 | Courier (기기에 없으면 Courier New, monospace) | — | `--font-contact` |
 
-두 글꼴 모두 [SIL OFL 1.1](https://openfontlicense.org/ofl-faq/)로 상업용 웹사이트에 무료로 사용할 수 있다. 배포 시 저작권과 라이선스 고지를 함께 제공한다.
+Roboto Mono와 Pretendard Variable은 [SIL OFL 1.1](https://openfontlicense.org/ofl-faq/)로 상업용 웹사이트에 무료로 사용할 수 있다. 배포 시 저작권과 라이선스 고지를 함께 제공한다.
 
 | 패키지 | 제공 방식 | 라이선스 |
 | --- | --- | --- |
