@@ -1,0 +1,9 @@
+---
+import Booking from "../../../everything-donut/views/Booking.astro";
+import { languagePaths } from "../../../shared/i18n/languages";
+
+export const getStaticPaths = languagePaths;
+const { lang } = Astro.props;
+---
+
+<Booking lang={lang} />

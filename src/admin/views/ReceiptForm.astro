@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>영수증</title>
+  </head>
+  <body>
+    <main>
+      <form id="receipt" autocomplete="off" novalidate method="dialog">
+        <p>
+          <label>
+            <small>Appointment Date</small>
+            <br />
+            <textarea name="date"></textarea>
+          </label>
+        </p>
+        <label>
+          <small lang="en">Receipt</small>
+          <br />
+          <textarea name="formula" aria-label="계산식"></textarea>
+        </label>
+        <hr />
+        <textarea name="price" aria-label="최종 가격"></textarea>
+        <p>
+          <label>
+            <small lang="en">Estimated Duration</small>
+            <br />
+            <textarea name="duration"></textarea>
+          </label>
+        </p>
+        <p>
+          <label>
+            <small>Additional Instructions</small>
+            <br />
+            <textarea name="notice" rows="4"></textarea>
+          </label>
+        </p>
+        <button type="submit">Create Link</button>
+      </form>
+      <p id="result" hidden>
+        <a target="_blank" rel="noopener noreferrer">
+          미리보기
+        </a>
+        <input readonly aria-label="고객용 링크" />
+        <button type="button">링크 복사</button>
+        <span role="status"></span>
+      </p>
+    </main>
+    <script>
+      import { confirmationPath, encodeReceipt } from "../../shared/receipt";
+      const form = document.querySelector<HTMLFormElement>("#receipt")!;
+      const result = document.getElementById("result")!;
+      const link = result.querySelector("a")!;
+      const field = result.querySelector("input")!;
+      const feedback = result.querySelector("span")!;
+      form.addEventListener("input", () => {
+        result.hidden = true;
+        link.removeAttribute("href");
+        field.value = "";
+        feedback.textContent = "";
+      });
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const url = new URL(confirmationPath("en"), location.origin);
+        url.hash = encodeReceipt(new FormData(form));
+        field.value = link.href = url.href;
+        result.hidden = false;
+        feedback.textContent = "";
+      });
+      result.querySelector("button")!.addEventListener("click", async () => {
+        const url = field.value;
+        try {
+          await navigator.clipboard.writeText(url);
+          if (field.value === url) feedback.textContent = "복사 완료";
+        } catch {
+          if (field.value !== url) return;
+          field.focus();
+          field.select();
+          feedback.textContent = "선택한 링크를 직접 복사해 주세요.";
+        }
+      });
+    </script>
+  </body>
+</html>

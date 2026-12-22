@@ -1,0 +1,24 @@
+---
+import type { Language } from "../../shared/i18n/languages";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LanguageSwitch from "../components/LanguageSwitch.astro";
+import WelcomeEn from "../content/en/club-welcome.md";
+import WelcomeKo from "../content/ko/club-welcome.md";
+
+interface Props {
+  lang: Language;
+}
+const { lang } = Astro.props;
+const ko = lang === "ko";
+const title = ko ? "Everything Club 가입 축하" : "Welcome to Everything Club";
+const clubPath = (ko ? "/ko" : "") + "/everything-donut/everything-club/";
+const Welcome = ko ? WelcomeKo : WelcomeEn;
+---
+
+<BaseLayout lang={lang} title={title}>
+  <LanguageSwitch lang={lang} />
+  <main data-localized>
+    <Welcome />
+    <a href={clubPath}>Everything Club</a>
+  </main>
+</BaseLayout>

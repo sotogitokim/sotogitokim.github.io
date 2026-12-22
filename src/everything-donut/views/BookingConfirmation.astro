@@ -1,0 +1,62 @@
+---
+import type { Language } from "../../shared/i18n/languages";
+import { confirmationPath } from "../../shared/receipt";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import English from "../content/en/before-appointment.md";
+import Korean from "../content/ko/before-appointment.md";
+interface Props {
+  lang: Language;
+}
+const { lang } = Astro.props;
+const ko = lang === "ko";
+const other = ko ? "en" : "ko";
+const Guide = ko ? Korean : English;
+const title = ko ? "예약 확인서" : "Booking Confirmation";
+---
+
+<BaseLayout lang={lang} title={title}>
+  <a id="language" lang={other} hreflang={other} href={confirmationPath(other)}>
+    {ko ? "English" : "한국어"}
+  </a>
+  <main>
+    <h1>{title}</h1>
+    <p id="receipt" hidden></p>
+    <h2>{ko ? "작업 전 안내사항" : "Before your appointment"}</h2>
+    <p id="notice" hidden></p>
+    <Guide />
+  </main>
+</BaseLayout>
+<script>
+  import { decodeReceipt, receiptFields } from "../../shared/receipt";
+  const receipt = document.getElementById("receipt")!;
+  const language = document.querySelector<HTMLAnchorElement>("#language")!;
+  const notice = document.getElementById("notice")!;
+  function showText(element: HTMLElement, text: string) {
+    element.replaceChildren();
+    text.split(/\r?\n/).forEach((line, index) => {
+      if (index) element.append(document.createElement("br"));
+      element.append(line);
+    });
+    element.hidden = !text.trim();
+  }
+
+  function render() {
+    const params = decodeReceipt(location.hash);
+    language.hash = location.hash;
+    if (!params) {
+      showText(
+        receipt,
+        document.documentElement.lang === "ko"
+          ? "확인서 링크를 읽을 수 없습니다. 받은 링크 전체를 다시 열어 주세요."
+          : "Unable to read this confirmation. Please open the full link you received.",
+      );
+      showText(notice, "");
+      return;
+    }
+    const values = receiptFields.map((key) => params.get(key)).filter(Boolean);
+    showText(receipt, values.join(" · "));
+    showText(notice, params.get("notice") ?? "");
+  }
+  window.addEventListener("hashchange", render);
+  render();
+</script>
