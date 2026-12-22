@@ -1,9 +1,10 @@
 :root {
   --color-selection: #b3d7ff;
 
+  --color-royal-blue: #233eb5;
+
   /* 글씨색 후보 */
   --color-sky-blue: #3ca2e6;
-  --color-royal-blue: #233eb5;
 }
 
 ::selection {

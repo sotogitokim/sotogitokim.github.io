@@ -1,7 +1,6 @@
 ---
-import "@fontsource/barlow-condensed/latin-600.css";
-import "@fontsource/caprasimo/latin-400.css";
-import { Image } from "astro:assets";
+import "../styles/typography.css";
+import { Picture } from "astro:assets";
 import logo from "../assets/images/everything_donut_logo_blur_trimmed.webp";
 import type { Language } from "../../shared/i18n/languages";
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -21,17 +20,21 @@ const ReturningTattoo = lang === "ko" ? ReturningTattooKo : ReturningTattooEn;
 ---
 
 <BaseLayout lang={lang} title={title}>
-  <Image
+  <Picture
     class="logo"
     src={logo}
     alt=""
     draggable="false"
-    widths={[240, 400, 480, 800, 1200]}
+    width={800}
+    widths={[240, 400, 480, 800]}
+    formats={["avif"]}
+    fallbackFormat="webp"
+    quality={45}
     sizes="(max-width: 667px) 60vw, 400px"
     loading="eager"
   />
   <LanguageSwitch lang={lang} />
-  <main data-localized>
+  <main class="donut-type" data-localized>
     <h1>{title}</h1>
     <Content />
     <section id="returning-tattoo">
@@ -42,40 +45,8 @@ const ReturningTattoo = lang === "ko" ? ReturningTattooKo : ReturningTattooEn;
 </BaseLayout>
 
 <style>
-  @font-face {
-    font-family: "Cooper Black Condensed Regular";
-    src:
-      local("Cooper Black Condensed Regular"), local("CooperBlackCondensed"),
-      local("Cooper Black Condensed");
-  }
-
-  h1,
-  h2 {
-    font-family:
-      "Cooper Black Condensed Regular", Caprasimo, var(--font-heading);
-    font-weight: 400;
-  }
-
   #returning-tattoo {
     margin-top: 4rem;
-  }
-
-  @font-face {
-    font-family: "Tablet Gothic W02 SemiBold";
-    src:
-      local("Tablet Gothic W02 SemiBold"), local("TabletGothicW02SemiBold"),
-      local("Tablet Gothic SemiBold");
-    font-weight: 600;
-  }
-
-  main :global(.brand-name) {
-    font-size: 1.1em;
-    letter-spacing: 0.04em;
-    font-family:
-      "Tablet Gothic W02 SemiBold", "Barlow Condensed", var(--font-body);
-    text-decoration: underline;
-    font-weight: 600;
-    color: var(--color-royal-blue);
   }
 
   h2 {

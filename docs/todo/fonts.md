@@ -14,8 +14,8 @@ Everything Donut 한·영 전체 페이지와 관리자 영수증 화면에 적�
 | --- | --- | --- | --- |
 | 본문, 언어 전환, 버튼, 입력창, 미리보기 | Roboto Mono 400 | Pretendard Variable | `--font-body` |
 | 제목 h1~h6 | Pretendard Variable | Pretendard Variable | `--font-heading` |
-| About 본문의 Everything Donut | Tablet Gothic W02 SemiBold (기기에 없으면 Barlow Condensed 600) | — | [About 전용](../../src/everything-donut/views/About.astro) |
-| About 제목 h1·h2 | Cooper Black Condensed Regular (기기에 없으면 Caprasimo 400) | Pretendard Variable | [About 전용](../../src/everything-donut/views/About.astro) |
+| About 본문의 Everything Donut | Tablet Gothic W02 SemiBold (기기에 없으면 Barlow Condensed 600) | — | `--font-brand` |
+| About 제목 h1·h2 | Cooper Black Condensed Regular (기기에 없으면 Caprasimo 400) | — | `--font-display` |
 | 하단 연락처 | Courier (기기에 없으면 Courier New, monospace) | — | `--font-contact` |
 
 Roboto Mono와 Pretendard Variable은 [SIL OFL 1.1](https://openfontlicense.org/ofl-faq/)로 상업용 웹사이트에 무료로 사용할 수 있다. 배포 시 저작권과 라이선스 고지를 함께 제공한다.
@@ -44,6 +44,8 @@ Roboto Mono와 Pretendard Variable은 [SIL OFL 1.1](https://openfontlicense.org/
 | Tablet Gothic W02 SemiBold | 세로 1.9배 확대 (`scale(1, 1.9)`), 본문 16px, 제목 20px에 굵게 적용 | 웹폰트 사용·재배포 권한 및 비용, 확대 시 행간 겹침 |
 
 ## 관리 방법
+
+- [Everything Donut 전용 서체](../../src/everything-donut/styles/typography.css)는 필요한 화면에서만 가져온다. `.donut-type` 안의 h1·h2와 `.brand-name`에 적용하며 현재 사용 화면은 About이다.
 
 - 글꼴 조합은 [fonts.css](../../src/shared/styles/fonts.css)에서 변경한다. 글자 크기, 행간, 여백은 별도로 관리한다.
 - [공개 레이아웃](../../src/everything-donut/layouts/BaseLayout.astro)과 [관리자 화면](../../src/admin/views/ReceiptForm.astro)에서 같은 CSS를 불러온다. 새 독립 레이아웃에도 이 파일을 한 번 가져온다.
