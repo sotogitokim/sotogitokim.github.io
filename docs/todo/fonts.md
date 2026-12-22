@@ -1,10 +1,10 @@
 # 사이트 공통 폰트
 
-[전체 목록](../../TODO.md) · [디자인](everything-donut/design.md) · [공통 CSS](../../src/shared/styles/fonts.css)
+[전체 목록](../../TODO.md) · [글씨 색상](colors.md) · [디자인](everything-donut/design.md) · [공통 CSS](../../src/shared/styles/fonts.css)
 
 ## [폰트 견본 보기](http://localhost:4321/design/type-specimen/)
 
-`npm run dev` 실행 후 `/design/type-specimen/`에서 한·영 문장을 비교한다. [견본 페이지](../../src/pages/design/%5Bspecimen%5D.astro)는 공개 빌드에서 제외한다. 후보는 기기에서 읽거나 직접 선택한 파일로 확인하며 파일은 서버에 전송하지 않는다.
+`npm run dev` 실행 후 `/design/type-specimen/`에서 한·영 문장을 비교한다. [견본 페이지](../../src/design/TypeSpecimen.astro)는 공개 빌드에서 제외한다. 후보는 기기에서 읽거나 직접 선택한 파일로 확인하며 파일은 서버에 전송하지 않는다.
 
 ## 사용 중
 

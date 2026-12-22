@@ -1,6 +1,6 @@
 # Everything Donut 디자인
 
-[전체 목록](../../../TODO.md) · [개발](development.md)
+[전체 목록](../../../TODO.md) · [글씨 색상](../colors.md) · [개발](development.md)
 
 [공통 폰트와 추후 후보](../fonts.md)에서 사용 범위와 라이선스를 관리한다. 디자인 이미지는 Git에서 코드와 함께 관리한다. 멤버 캐릭터 이미지는 [저장 기준](../environment.md#5-데이터와-이미지-저장-기준)에 따라 R2로 분리한다.
 
