@@ -1,4 +1,8 @@
 ---
+import "@fontsource/barlow-condensed/latin-600.css";
+import "@fontsource/caprasimo/latin-400.css";
+import { Image } from "astro:assets";
+import logo from "../assets/images/everything_donut_logo_blur_trimmed.webp";
 import type { Language } from "../../shared/i18n/languages";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import LanguageSwitch from "../components/LanguageSwitch.astro";
@@ -17,17 +21,81 @@ const ReturningTattoo = lang === "ko" ? ReturningTattooKo : ReturningTattooEn;
 ---
 
 <BaseLayout lang={lang} title={title}>
+  <Image
+    class="logo"
+    src={logo}
+    alt=""
+    draggable="false"
+    widths={[240, 400, 480, 800, 1200]}
+    sizes="(max-width: 667px) 60vw, 400px"
+    loading="eager"
+  />
   <LanguageSwitch lang={lang} />
   <main data-localized>
     <h1>{title}</h1>
     <Content />
     <section id="returning-tattoo">
-      <h2>
-        {lang === "ko"
-          ? "타투를 다시 시작하기까지"
-          : "How I Returned to Tattooing"}
-      </h2>
+      <h2 lang="en">How I Returned to Tattooing</h2>
       <ReturningTattoo />
     </section>
   </main>
 </BaseLayout>
+
+<style>
+  @font-face {
+    font-family: "Cooper Black Condensed Regular";
+    src:
+      local("Cooper Black Condensed Regular"), local("CooperBlackCondensed"),
+      local("Cooper Black Condensed");
+  }
+
+  h1,
+  h2 {
+    font-family:
+      "Cooper Black Condensed Regular", Caprasimo, var(--font-heading);
+    font-weight: 400;
+  }
+
+  #returning-tattoo {
+    margin-top: 4rem;
+  }
+
+  @font-face {
+    font-family: "Tablet Gothic W02 SemiBold";
+    src:
+      local("Tablet Gothic W02 SemiBold"), local("TabletGothicW02SemiBold"),
+      local("Tablet Gothic SemiBold");
+    font-weight: 600;
+  }
+
+  main :global(.brand-name) {
+    font-size: 1.1em;
+    letter-spacing: 0.04em;
+    font-family:
+      "Tablet Gothic W02 SemiBold", "Barlow Condensed", var(--font-body);
+    text-decoration: underline;
+    font-weight: 600;
+    color: var(--color-royal-blue);
+  }
+
+  h2 {
+    font-size: 1.375rem;
+  }
+
+  main :global(p) {
+    line-height: 1.6;
+  }
+
+  .logo {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(60vw, 400px);
+    height: auto;
+    opacity: 0.2;
+    z-index: -1;
+    pointer-events: none;
+    user-select: none;
+  }
+</style>
