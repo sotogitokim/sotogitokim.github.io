@@ -1,3 +1,4 @@
+@import "@fontsource/caprasimo/latin-400.css";
 @import "@fontsource/barlow-condensed/latin-600.css";
 
 @font-face {
@@ -8,7 +9,16 @@
   font-weight: 600;
 }
 
+@font-face {
+  font-family: "Cooper Black Condensed Regular";
+  src:
+    local("Cooper Black Condensed Regular"), local("CooperBlackCondensed"),
+    local("Cooper Black Condensed");
+}
+
 :root {
+  --font-display:
+    "Cooper Black Condensed Regular", Caprasimo, var(--font-heading);
   --font-brand:
     "Tablet Gothic W02 SemiBold", "Barlow Condensed", var(--font-body);
 }

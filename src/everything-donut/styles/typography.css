@@ -1,17 +1,4 @@
 @import "./brand-font.css";
-@import "@fontsource/caprasimo/latin-400.css";
-
-@font-face {
-  font-family: "Cooper Black Condensed Regular";
-  src:
-    local("Cooper Black Condensed Regular"), local("CooperBlackCondensed"),
-    local("Cooper Black Condensed");
-}
-
-.donut-type {
-  --font-display:
-    "Cooper Black Condensed Regular", Caprasimo, var(--font-heading);
-}
 
 .donut-type :is(h1, h2) {
   font-family: var(--font-display);

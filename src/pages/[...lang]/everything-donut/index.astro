@@ -1,0 +1,11 @@
+---
+import BaseLayout from "../../../everything-donut/layouts/BaseLayout.astro";
+import { languagePaths } from "../../../shared/i18n/languages";
+
+export const getStaticPaths = languagePaths;
+const { lang } = Astro.props;
+---
+
+<BaseLayout lang={lang} title="Home">
+  <main data-localized></main>
+</BaseLayout>

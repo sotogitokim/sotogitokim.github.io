@@ -1,5 +1,4 @@
 ---
-import "../styles/brand-font.css";
 import type { Language } from "../../shared/i18n/languages";
 interface Props {
   lang: Language;
@@ -10,6 +9,7 @@ const path = Astro.url.pathname.replace(/^\/ko\//, "/");
 
 <form data-language-switch>
   <button
+    class="bracket"
     type="submit"
     formaction={path}
     lang="en"
@@ -20,6 +20,7 @@ const path = Astro.url.pathname.replace(/^\/ko\//, "/");
   </button>
   <span aria-hidden="true">/</span>
   <button
+    class="bracket"
     type="submit"
     formaction={"/ko" + path}
     lang="ko"
@@ -35,38 +36,6 @@ const path = Astro.url.pathname.replace(/^\/ko\//, "/");
     display: flex;
     justify-content: flex-end;
     align-items: center;
-    color: var(--color-royal-blue);
-    font: 600 1rem var(--font-brand);
-  }
-
-  button {
-    appearance: none;
-    padding: 0.4rem 0.15rem;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-
-  button:disabled {
-    opacity: 1;
-    -webkit-text-fill-color: currentColor;
-    cursor: default;
-    text-decoration: underline;
-    text-underline-offset: 0.14em;
-    transform: translateY(1px);
-    position: relative;
-  }
-
-  button:disabled::before {
-    content: "";
-    position: absolute;
-    inset: 0.2rem 0;
-    pointer-events: none;
-    box-shadow:
-      inset 0 2px 3px color-mix(in srgb, currentColor 34%, transparent),
-      inset 1px 0 2px color-mix(in srgb, currentColor 16%, transparent);
   }
 </style>
 
@@ -121,6 +90,7 @@ const path = Astro.url.pathname.replace(/^\/ko\//, "/");
 
     history.replaceState(history.state, "", url);
     document.documentElement.lang = button.lang;
+    document.dispatchEvent(new Event("language-changed"));
     for (const option of switcher.querySelectorAll("button")) {
       option.disabled = option === button;
     }

@@ -1,7 +1,7 @@
 ---
 import "../../shared/styles/fonts.css";
 import "../../shared/styles/colors.css";
-import LanguageSwitch from "../components/LanguageSwitch.astro";
+import Header from "../components/Header.astro";
 import Favicon from "../components/Favicon.astro";
 import type { Language } from "../../shared/i18n/languages";
 interface Props {
@@ -21,23 +21,9 @@ const { lang, title } = Astro.props;
   </head>
   <body>
     <div>
-      <LanguageSwitch lang={lang} />
+      <Header lang={lang} />
       <slot />
     </div>
-    <footer>
-      <div>
-        Instagram{" "}
-        <a href="https://www.instagram.com/everythingdonutt/">
-          @everythingdonutt
-        </a>
-      </div>
-      <div>
-        Email{" "}
-        <a href="mailto:everythingdonutt@gmail.com">
-          everythingdonutt@gmail.com
-        </a>
-      </div>
-    </footer>
   </body>
 </html>
 
@@ -50,21 +36,9 @@ const { lang, title } = Astro.props;
     min-height: calc(100dvh - 16px);
   }
 
-  footer {
-    margin-top: auto;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-    padding-top: 6rem;
-    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
-    font-family: var(--font-contact);
-    font-size: 10pt;
-    color: #000;
-    text-align: center;
-    overflow-wrap: anywhere;
-  }
-  footer a {
-    color: inherit;
+  /* Preserve the space previously occupied by the two contact rows. */
+  body::after {
+    content: "";
+    flex: 0 0 calc(9rem + env(safe-area-inset-bottom, 0px));
   }
 </style>
