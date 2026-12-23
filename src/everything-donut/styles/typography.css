@@ -1,4 +1,4 @@
-@import "@fontsource/barlow-condensed/latin-600.css";
+@import "./brand-font.css";
 @import "@fontsource/caprasimo/latin-400.css";
 
 @font-face {
@@ -8,19 +8,9 @@
     local("Cooper Black Condensed");
 }
 
-@font-face {
-  font-family: "Tablet Gothic W02 SemiBold";
-  src:
-    local("Tablet Gothic W02 SemiBold"), local("TabletGothicW02SemiBold"),
-    local("Tablet Gothic SemiBold");
-  font-weight: 600;
-}
-
 .donut-type {
   --font-display:
     "Cooper Black Condensed Regular", Caprasimo, var(--font-heading);
-  --font-brand:
-    "Tablet Gothic W02 SemiBold", "Barlow Condensed", var(--font-body);
 }
 
 .donut-type :is(h1, h2) {

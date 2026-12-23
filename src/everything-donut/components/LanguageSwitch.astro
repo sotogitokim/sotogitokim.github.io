@@ -1,4 +1,5 @@
 ---
+import "../styles/brand-font.css";
 import type { Language } from "../../shared/i18n/languages";
 interface Props {
   lang: Language;
@@ -15,7 +16,7 @@ const path = Astro.url.pathname.replace(/^\/ko\//, "/");
     aria-label="English"
     disabled={lang === "en"}
   >
-    EN
+    [En]
   </button>
   <span aria-hidden="true">/</span>
   <button
@@ -25,13 +26,47 @@ const path = Astro.url.pathname.replace(/^\/ko\//, "/");
     aria-label="한국어"
     disabled={lang === "ko"}
   >
-    KO
+    [Ko]
   </button>
 </form>
 
 <style>
   form {
-    text-align: right;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    color: var(--color-royal-blue);
+    font: 600 1rem var(--font-brand);
+  }
+
+  button {
+    appearance: none;
+    padding: 0.4rem 0.15rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button:disabled {
+    opacity: 1;
+    -webkit-text-fill-color: currentColor;
+    cursor: default;
+    text-decoration: underline;
+    text-underline-offset: 0.14em;
+    transform: translateY(1px);
+    position: relative;
+  }
+
+  button:disabled::before {
+    content: "";
+    position: absolute;
+    inset: 0.2rem 0;
+    pointer-events: none;
+    box-shadow:
+      inset 0 2px 3px color-mix(in srgb, currentColor 34%, transparent),
+      inset 1px 0 2px color-mix(in srgb, currentColor 16%, transparent);
   }
 </style>
 
