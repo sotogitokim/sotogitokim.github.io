@@ -12,7 +12,7 @@ const title = lang === "ko" ? "작업 후 관리 안내" : "Tattoo Aftercare";
 const Content = lang === "ko" ? Korean : English;
 ---
 
-<BaseLayout lang={lang} title={title}>
+<BaseLayout lang={lang} title={title} hideMenu>
   <main data-localized>
     <h1>{title}</h1>
     <Content />

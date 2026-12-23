@@ -8,9 +8,10 @@ import type { Language } from "../../shared/i18n/languages";
 
 interface Props {
   lang: Language;
+  hideMenu?: boolean;
 }
 
-const { lang } = Astro.props;
+const { lang, hideMenu = false } = Astro.props;
 const prefix = lang === "ko" ? "/ko" : "";
 const pages = [
   { label: "Home", path: "/everything-donut/" },
@@ -23,82 +24,92 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
 ---
 
 <header>
-  <button type="button" class="bracket" lang="en" popovertarget="site-menu">
-    [Menu]
-  </button>
-  <nav id="site-menu" popover="auto" lang="en" aria-label="Menu">
-    <ul>
-      {pages.map(({ label, path }) => (
-        <li>
-          {path ? (
-            <a
-              class="bracket"
-              data-path={path}
-              href={prefix + path}
-              aria-current={current === prefix + path ? "page" : undefined}
-            >
-              [{label}]
-            </a>
-          ) : (
-            <button class="bracket" type="button" disabled>
-              <span>[{label}]</span>
-              <Image
-                class="coming-soon"
-                src={comingSoon}
-                alt="Coming soon"
-                width={660}
-                format="webp"
-                loading="eager"
-              />
-            </button>
-          )}
-        </li>
-      ))}
-      {[instagram, email].map(({ label, href }) => (
-        <li class="contact">
-          <a
-            class="bracket"
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {label === email.label ? "Email" : "Instagram"}
-            <br />[{label}]
-          </a>
-        </li>
-      ))}
-    </ul>
-  </nav>
+  {!hideMenu && (
+    <>
+      <button type="button" class="bracket" lang="en" popovertarget="site-menu">
+        [Menu]
+      </button>
+      <nav id="site-menu" popover="auto" lang="en" aria-label="Menu">
+        <ul>
+          {pages.map(({ label, path }) => (
+            <li>
+              {path ? (
+                <a
+                  class="bracket"
+                  data-path={path}
+                  href={prefix + path}
+                  aria-current={current === prefix + path ? "page" : undefined}
+                >
+                  [{label}]
+                </a>
+              ) : (
+                <button class="bracket" type="button" disabled>
+                  <span>[{label}]</span>
+                  <Image
+                    class="coming-soon"
+                    src={comingSoon}
+                    alt="Coming soon"
+                    width={660}
+                    format="webp"
+                    loading="eager"
+                  />
+                </button>
+              )}
+            </li>
+          ))}
+          {[instagram, email].map(({ label, href }) => (
+            <li class="contact">
+              <a
+                class="bracket"
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {label === email.label ? "Email" : "Instagram"}
+                <br />[{label}]
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </>
+  )}
   <LanguageSwitch lang={lang} />
 </header>
 
 <script>
-  const menu = document.querySelector<HTMLElement>("#site-menu")!;
-  menu
-    .querySelector('[aria-current="page"]')
-    ?.addEventListener("click", (event) => {
-      event.preventDefault();
-      menu.hidePopover();
-    });
+  const menu = document.querySelector<HTMLElement>("#site-menu");
+  if (menu) {
+    menu
+      .querySelector('[aria-current="page"]')
+      ?.addEventListener("click", (event) => {
+        event.preventDefault();
+        menu.hidePopover();
+      });
 
-  // Booking and article pages can switch language without reloading the header.
-  document.addEventListener("language-changed", () => {
-    const prefix = document.documentElement.lang === "ko" ? "/ko" : "";
-    for (const link of menu.querySelectorAll<HTMLAnchorElement>(
-      "[data-path]",
-    )) {
-      link.href = prefix + link.dataset.path;
-    }
-  });
+    // Booking and article pages can switch language without reloading the header.
+    document.addEventListener("language-changed", () => {
+      const prefix = document.documentElement.lang === "ko" ? "/ko" : "";
+      for (const link of menu.querySelectorAll<HTMLAnchorElement>(
+        "[data-path]",
+      )) {
+        link.href = prefix + link.dataset.path;
+      }
+    });
+  }
 </script>
 
 <style>
   header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     color: var(--color-royal-blue);
     font: 600 1rem var(--font-brand);
+  }
+
+  header > button {
+    margin-inline-end: auto;
   }
 
   header :global(.bracket) {

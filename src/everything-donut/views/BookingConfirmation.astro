@@ -12,7 +12,7 @@ const Guide = ko ? Korean : English;
 const title = ko ? "예약 확인서" : "Booking Confirmation";
 ---
 
-<BaseLayout lang={lang} title={title}>
+<BaseLayout lang={lang} title={title} hideMenu>
   <main>
     <h1>{title}</h1>
     <p id="receipt" hidden></p>

@@ -14,7 +14,7 @@ const clubPath = (ko ? "/ko" : "") + "/everything-donut/everything-club/";
 const Welcome = ko ? WelcomeKo : WelcomeEn;
 ---
 
-<BaseLayout lang={lang} title={title}>
+<BaseLayout lang={lang} title={title} hideMenu>
   <main data-localized>
     <Welcome />
     <a href={clubPath}>Everything Club</a>

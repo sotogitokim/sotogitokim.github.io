@@ -6,9 +6,10 @@ import Favicon from "../components/Favicon.astro";
 import type { Language } from "../../shared/i18n/languages";
 interface Props {
   lang: Language;
+  hideMenu?: boolean;
   title: string;
 }
-const { lang, title } = Astro.props;
+const { lang, title, hideMenu = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -21,7 +22,7 @@ const { lang, title } = Astro.props;
   </head>
   <body>
     <div>
-      <Header lang={lang} />
+      <Header lang={lang} hideMenu={hideMenu} />
       <slot />
     </div>
   </body>
