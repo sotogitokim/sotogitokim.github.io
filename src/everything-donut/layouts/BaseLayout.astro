@@ -8,8 +8,9 @@ interface Props {
   lang: Language;
   hideMenu?: boolean;
   title: string;
+  home?: boolean;
 }
-const { lang, title, hideMenu = false } = Astro.props;
+const { lang, title, home = false, hideMenu = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -20,9 +21,9 @@ const { lang, title, hideMenu = false } = Astro.props;
     <Favicon />
     <title>{title} | Everything Donut</title>
   </head>
-  <body>
+  <body class:list={{ home }}>
     <div>
-      <Header lang={lang} hideMenu={hideMenu} />
+      <Header lang={lang} hideMenu={hideMenu} persistent={home} />
       <slot />
     </div>
   </body>
@@ -37,8 +38,14 @@ const { lang, title, hideMenu = false } = Astro.props;
     min-height: calc(100dvh - 16px);
   }
 
+  body.home {
+    margin: 0;
+    overflow: hidden;
+    height: 100dvh;
+  }
+
   /* Preserve the space previously occupied by the two contact rows. */
-  body::after {
+  body:not(.home)::after {
     content: "";
     flex: 0 0 calc(9rem + env(safe-area-inset-bottom, 0px));
   }

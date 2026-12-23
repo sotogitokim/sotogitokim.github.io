@@ -9,9 +9,11 @@ import type { Language } from "../../shared/i18n/languages";
 interface Props {
   lang: Language;
   hideMenu?: boolean;
+  persistent?: boolean;
 }
 
-const { lang, hideMenu = false } = Astro.props;
+const { lang, hideMenu = false, persistent = false } = Astro.props;
+const Wrapper = persistent ? "div" : "header";
 const prefix = lang === "ko" ? "/ko" : "";
 const pages = [
   { label: "Home", path: "/everything-donut/" },
@@ -23,13 +25,15 @@ const pages = [
 const current = Astro.url.pathname.replace(/\/?$/, "/");
 ---
 
-<header>
+<Wrapper class="navigation">
   {!hideMenu && (
     <>
-      <button type="button" class="bracket" lang="en" popovertarget="site-menu">
-        [Menu]
-      </button>
-      <nav id="site-menu" popover="auto" lang="en" aria-label="Menu">
+      {!persistent && (
+        <button type="button" class="bracket" lang="en" popovertarget="site-menu">
+          [Menu]
+        </button>
+      )}
+      <nav id="site-menu" popover={persistent ? undefined : "auto"} lang="en" aria-label="Menu">
         <ul>
           {pages.map(({ label, path }) => (
             <li>
@@ -74,11 +78,11 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
       </nav>
     </>
   )}
-  <LanguageSwitch lang={lang} />
-</header>
+  {!persistent && <LanguageSwitch lang={lang} />}
+</Wrapper>
 
 <script>
-  const menu = document.querySelector<HTMLElement>("#site-menu");
+  const menu = document.querySelector<HTMLElement>("#site-menu[popover]");
   if (menu) {
     menu
       .querySelector('[aria-current="page"]')
@@ -100,7 +104,7 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
 </script>
 
 <style>
-  header {
+  .navigation {
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -108,11 +112,11 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
     font: 600 1rem var(--font-brand);
   }
 
-  header > button {
+  .navigation > button {
     margin-inline-end: auto;
   }
 
-  header :global(.bracket) {
+  .navigation :global(.bracket) {
     appearance: none;
     padding: 0.4rem 0.15rem;
     border: 0;
@@ -123,9 +127,9 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
     cursor: pointer;
   }
 
-  header :global(form .bracket:disabled),
+  .navigation :global(form .bracket:disabled),
   .bracket[aria-current="page"],
-  header:has(:popover-open) > button {
+  .navigation:has(:popover-open) > button {
     opacity: 1;
     -webkit-text-fill-color: currentColor;
     text-decoration: underline;
@@ -134,9 +138,9 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
     position: relative;
   }
 
-  header :global(form .bracket:disabled)::before,
+  .navigation :global(form .bracket:disabled)::before,
   .bracket[aria-current="page"]::before,
-  header:has(:popover-open) > button::before {
+  .navigation:has(:popover-open) > button::before {
     content: "";
     position: absolute;
     inset: 0.2rem 0;
@@ -146,7 +150,7 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
       inset 1px 0 2px color-mix(in srgb, currentColor 16%, transparent);
   }
 
-  header :global(.bracket:disabled) {
+  .navigation :global(.bracket:disabled) {
     cursor: default;
   }
 
@@ -163,6 +167,11 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
     background: transparent;
     font-size: clamp(0.875rem, var(--radius) / 23, 1.25rem);
     pointer-events: none;
+  }
+
+  nav:not([popover]) {
+    z-index: 1;
+    height: min(100dvh, 2 * var(--radius));
   }
 
   /* Fade both edges of the arc without blurring the links. */
