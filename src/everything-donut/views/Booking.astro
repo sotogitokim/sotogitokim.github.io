@@ -88,7 +88,7 @@ const questions = ["health", "experience"] as const;
         <span data-label="format">{t.format}</span>)
       </h3>
       {[1, 2, 3].map((n) => (
-        <p>
+        <p class="date-choice">
           <label>
             <span data-rank={n - 1}>{t.ranks[n - 1]}</span>{" "}
             <input
@@ -276,6 +276,14 @@ const questions = ["health", "experience"] as const;
   form :global(p),
   form > fieldset {
     margin: 1.75rem 0;
+  }
+
+  .date-choice:has(+ .date-choice) {
+    margin-bottom: 0.75rem;
+  }
+
+  .date-choice + .date-choice {
+    margin-top: 0;
   }
 
   form > fieldset {
