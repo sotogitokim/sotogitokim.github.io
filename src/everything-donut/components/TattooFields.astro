@@ -11,6 +11,18 @@ const { labels: t, choices } = booking[Astro.props.lang];
   <legend>
     <span data-label="tattoo">{t.tattoo}</span> <span data-number>1</span>
   </legend>
+  {["D", "O", "N", "T"].map((letter) => (
+    <span
+      aria-hidden="true"
+      class="edge"
+      data-edge={letter}
+      style={{
+        backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="15"><text x="6" y="12" text-anchor="middle" font-family="sans-serif" font-size="14">${letter}</text></svg>`,
+        )}")`,
+      }}
+    />
+  ))}
   <p>
     <label>
       <span data-label="type">{t.type}</span>{" "}
@@ -64,7 +76,76 @@ const { labels: t, choices } = booking[Astro.props.lang];
       <textarea name="description" rows="3"></textarea>
     </label>
   </p>
-  <button type="button" data-remove hidden>
-    <span data-label="remove">{t.remove}</span>
+  <button class="bracket" type="button" data-remove hidden>
+    [<span data-label="remove">{t.remove}</span>]
   </button>
 </fieldset>
+
+<style>
+  fieldset {
+    position: relative;
+    min-width: 0;
+    margin: 0;
+    border: 0;
+    padding: 1.75rem clamp(1.4rem, 4vw, 2.5rem);
+  }
+
+  fieldset + fieldset {
+    margin-top: 1.5rem;
+  }
+
+  p:has([data-label="undecided"]) {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.25rem;
+  }
+
+  label {
+    min-width: 0;
+  }
+
+  legend {
+    float: left;
+    padding: 0;
+    font-size: 1.15rem;
+  }
+
+  p:first-of-type {
+    clear: both;
+    padding-top: 1rem;
+  }
+
+  .edge {
+    position: absolute;
+    pointer-events: none;
+    background-size: 12px 15px;
+  }
+
+  [data-edge="D"],
+  [data-edge="N"] {
+    inset-inline: 0;
+    height: 15px;
+    background-repeat: round no-repeat;
+  }
+
+  [data-edge="O"],
+  [data-edge="T"] {
+    inset-block: 15px;
+    width: 12px;
+    background-repeat: no-repeat round;
+  }
+
+  [data-edge="D"] {
+    top: 0;
+  }
+  [data-edge="O"] {
+    right: 0;
+  }
+  [data-edge="N"] {
+    bottom: 0;
+  }
+  [data-edge="T"] {
+    left: 0;
+  }
+</style>

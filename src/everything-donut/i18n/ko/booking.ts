@@ -1,5 +1,5 @@
 export const labels = {
-  heading: "예약",
+  heading: "Booking",
   privacy:
     "* 표시는 필수입니다. 입력한 내용은 사이트에 저장되거나 전송되지 않습니다.",
   noScript: "양식을 작성하고 복사하려면 JavaScript를 켜 주세요.",

@@ -1,11 +1,8 @@
-Use this page to review the booking information and prepare your message. Read the notes below, fill out the form, then copy it and send it to me with your reference images via Instagram DM.
-
 ## How to book
 
-1. Fill out the booking form.
-2. Select “Copy booking form”, paste it into an Instagram DM and send it to me with your reference images.
-3. We’ll discuss the design and price, then agree on a date and time.
-4. I’ll confirm your appointment once I receive your deposit of KRW 50,000.
+1. Read the notes below and fill out the form. Copy your answers and send them to me via Instagram DM along with your reference images.
+2. We’ll discuss the design and price, then agree on a date and time.
+3. I’ll confirm your appointment once I receive your deposit of KRW 50,000.
 
 ## Before you book
 
@@ -18,5 +15,5 @@ Use this page to review the booking information and prepare your message. Read t
 
 - For flash, send a screenshot of the design you’d like from my feed.
 - For a custom design, send drawings or photos that capture the mood or style you want, along with a short description.
-- For a cover-up or touch-up, send a recent photo of your existing tattoo.
+- For a cover-up or touch-up, send a photo that clearly shows the current condition of your tattoo.
 - I don’t accept AI-generated images as references.

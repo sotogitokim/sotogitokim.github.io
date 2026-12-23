@@ -1,9 +1,11 @@
 ---
+import "@fontsource/courier-prime/latin-400.css";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import English from "../content/en/booking.md";
 import Korean from "../content/ko/booking.md";
 import type { Language } from "../../shared/i18n/languages";
 import TattooFields from "../components/TattooFields.astro";
+import { instagram } from "../contact";
 import { booking } from "../i18n/booking";
 interface Props {
   lang: Language;
@@ -24,6 +26,7 @@ const questions = ["health", "experience"] as const;
     <template id="other-guide">
       <OtherGuide />
     </template>
+    <hr />
     <h2 data-label="title">{t.title}</h2>
     <p data-label="privacy">{t.privacy}</p>
     <noscript>{t.noScript}</noscript>
@@ -33,13 +36,16 @@ const questions = ["health", "experience"] as const;
       </h3>
       <p>
         <label>
-          <span data-label="name">{t.name}</span> *{" "}
+          <span data-label="name">{t.name}</span>{" "}
+          <span class="required">*</span>
+          <br />
           <input name="name" required />
         </label>
       </p>
       <p>
         <label>
-          <span data-label="birth">{t.birth}</span> * (
+          <span data-label="birth">{t.birth}</span>{" "}
+          <span class="required">*</span> (
           <span data-label="format">{t.format}</span>)
           <br />
           <input
@@ -56,7 +62,8 @@ const questions = ["health", "experience"] as const;
       {questions.map((key) => (
         <fieldset>
           <legend>
-            <span data-label={key}>{t[key]}</span> *
+            <span data-label={key}>{t[key]}</span>{" "}
+            <span class="required">*</span>
           </legend>
           {Object.entries(choices[key]).map(([value, label]) => (
             <label>
@@ -107,21 +114,25 @@ const questions = ["health", "experience"] as const;
       <h3>
         <span data-label="tattoos">{t.tattoos}</span>
       </h3>
-      <div id="tattoos">
-        <TattooFields lang={lang} />
+      <div class="tattoo-details">
+        <div id="tattoos">
+          <TattooFields lang={lang} />
+        </div>
+        <button class="bracket" type="button" id="add">
+          [<span data-label="add">{t.add}</span>]
+        </button>
       </div>
-      <button type="button" id="add">
-        <span data-label="add">{t.add}</span>
-      </button>
-      <p>
+      <hr />
+      <p class="confirmation">
         <label>
           <input type="checkbox" name="confirmed" required />{" "}
-          <span data-label="confirm">{t.confirm}</span> *
+          <span data-label="confirm">{t.confirm}</span>{" "}
+          <span class="required">*</span>
         </label>
       </p>
       <details id="preview">
         <summary>
-          <span data-label="preview">{t.preview}</span>
+          [<span data-label="preview">{t.preview}</span>]
         </summary>
         <textarea
           id="message"
@@ -131,12 +142,27 @@ const questions = ["health", "experience"] as const;
         ></textarea>
       </details>
       <p id="errors"></p>
-      <button type="button" id="copy" disabled aria-describedby="errors">
-        <span data-label="copy">{t.copy}</span>
+      <button
+        class="bracket"
+        type="button"
+        id="copy"
+        disabled
+        aria-describedby="errors"
+      >
+        [<span data-label="copy">{t.copy}</span>]
       </button>
       <p role="status" id="feedback"></p>
       <p>
         <span data-label="send">{t.send}</span>
+        <br />
+        <a
+          class="instagram"
+          href={instagram.href}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span aria-hidden="true">↳</span> [{instagram.label}]
+        </a>
       </p>
     </form>
   </main>
@@ -144,3 +170,193 @@ const questions = ["health", "experience"] as const;
 <script>
   import "../scripts/booking";
 </script>
+
+<style>
+  main :global(:is(h1, h2, h3, [data-tattoo] legend)) {
+    font-family: var(--font-brand);
+    font-weight: 600;
+  }
+
+  #guide :global(:is(h2, h3)),
+  h2 {
+    font-size: 1.5rem;
+    margin-block: 2.5rem 1rem;
+  }
+
+  #guide :global(li + li) {
+    margin-top: 0.5rem;
+  }
+
+  hr {
+    margin: 2.5rem calc(2mm - 8px);
+    border: 0;
+    border-top: 1px solid currentColor;
+  }
+
+  .confirmation,
+  form :global(.bracket) {
+    color: var(--color-royal-blue);
+  }
+
+  form :global(.bracket) {
+    font: 600 1rem var(--font-brand);
+  }
+
+  .instagram {
+    display: inline-block;
+    margin-top: 0.4rem;
+    color: var(--color-royal-blue);
+    font: 600 1rem var(--font-brand);
+    text-decoration: none;
+  }
+
+  .instagram span {
+    color: black;
+    font-family: sans-serif;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+
+  #message {
+    display: block;
+  }
+
+  form :global(button.bracket) {
+    padding: 0.4rem 0.65rem;
+    box-shadow:
+      0 2px 3px #0004,
+      0 0 2px #0003;
+  }
+
+  form :global(button.bracket:enabled:active) {
+    box-shadow: none;
+  }
+
+  #copy {
+    display: block;
+    margin-inline: auto;
+    color: black;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  #copy:disabled {
+    opacity: 1;
+    cursor: not-allowed;
+    transform: translateY(1px);
+    box-shadow:
+      inset 0 2px 3px #0005,
+      inset 1px 0 2px #0003;
+  }
+
+  [data-label="privacy"],
+  [data-label="send"] {
+    font-family: Courier, "Courier New", "Courier Prime", var(--font-heading);
+  }
+
+  [data-label="privacy"],
+  [data-label="send"],
+  .required,
+  #errors {
+    font-size: 0.8125rem;
+    color: var(--color-notice-red);
+  }
+
+  #errors {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  form > h3 {
+    margin-block: 3.5rem 1.5rem;
+    font-size: 1.35rem;
+  }
+
+  form :global(p),
+  form > fieldset {
+    margin: 1.75rem 0;
+  }
+
+  form > fieldset {
+    border: none;
+    padding: 0;
+    min-width: 0;
+  }
+
+  legend {
+    padding: 0;
+    margin-bottom: 0.5rem;
+  }
+
+  form :global(:is(input, select, textarea)) {
+    font-size: 1rem;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  form
+    :global(
+      :is(input:not([type="checkbox"], [type="radio"]), select, textarea)
+    ) {
+    padding: 0.15rem 0.35rem;
+    margin-top: 0.5rem;
+  }
+
+  form :global(textarea) {
+    width: min(100%, 36rem);
+    resize: vertical;
+  }
+
+  form :global(textarea:not([readonly])) {
+    field-sizing: content;
+    min-height: 4rem;
+  }
+
+  form :global(label:has(> :is([type="radio"], [type="checkbox"]))) {
+    display: inline-block;
+    padding-block: 0.4rem;
+    margin-right: 0.75rem;
+    cursor: pointer;
+  }
+
+  form :global(input:is([type="radio"], [type="checkbox"])) {
+    appearance: none;
+    width: 1.9em;
+    height: 1.1em;
+    margin: 0;
+    vertical-align: -0.15em;
+    cursor: pointer;
+    color: inherit;
+    border: 0;
+    border-inline: 1.5px solid;
+    border-radius: 0;
+    background:
+      linear-gradient(currentColor 0 0) top left,
+      linear-gradient(currentColor 0 0) top right,
+      linear-gradient(currentColor 0 0) bottom left,
+      linear-gradient(currentColor 0 0) bottom right;
+    background-repeat: no-repeat;
+    background-size: 0.28em 1.5px;
+  }
+
+  form :global(input:checked)::before {
+    content: "";
+    display: block;
+    width: 0.6em;
+    aspect-ratio: 1;
+    margin: 0.25em auto;
+    background: currentColor;
+    border-radius: 50%;
+  }
+
+  .tattoo-details {
+    max-width: 41rem;
+  }
+
+  #add {
+    display: block;
+    margin-inline-start: auto;
+    margin-top: 0.35rem;
+  }
+</style>

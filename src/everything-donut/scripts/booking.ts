@@ -195,3 +195,13 @@ copy.addEventListener("click", async () => {
 });
 window.addEventListener("pageshow", update);
 update();
+
+// Let older browsers grow editable fields along with the tattoo frame.
+if (!CSS.supports("field-sizing", "content")) {
+  form.addEventListener("input", ({ target }) => {
+    if (!(target instanceof HTMLTextAreaElement) || target.readOnly) return;
+    target.style.height = "auto";
+    const borders = target.offsetHeight - target.clientHeight;
+    target.style.height = target.scrollHeight + borders + "px";
+  });
+}

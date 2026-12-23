@@ -116,44 +116,6 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
     margin-inline-end: auto;
   }
 
-  .navigation :global(.bracket) {
-    appearance: none;
-    padding: 0.4rem 0.15rem;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-decoration: none;
-    cursor: pointer;
-  }
-
-  .navigation :global(form .bracket:disabled),
-  .bracket[aria-current="page"],
-  .navigation:has(:popover-open) > button {
-    opacity: 1;
-    -webkit-text-fill-color: currentColor;
-    text-decoration: underline;
-    text-underline-offset: 0.14em;
-    transform: translateY(1px);
-    position: relative;
-  }
-
-  .navigation :global(form .bracket:disabled)::before,
-  .bracket[aria-current="page"]::before,
-  .navigation:has(:popover-open) > button::before {
-    content: "";
-    position: absolute;
-    inset: 0.2rem 0;
-    pointer-events: none;
-    box-shadow:
-      inset 0 2px 3px color-mix(in srgb, currentColor 34%, transparent),
-      inset 1px 0 2px color-mix(in srgb, currentColor 16%, transparent);
-  }
-
-  .navigation :global(.bracket:disabled) {
-    cursor: default;
-  }
-
   nav {
     position: fixed;
     inset: 0 auto 0 0;
