@@ -49,11 +49,24 @@ const { labels: t, choices } = booking[Astro.props.lang];
     </label>
   </p>
   <p class="with-unknown">
-    <label>
-      <span data-label="size">{t.size}</span> (
-      <span data-label="longest">{t.longest}</span>)
-      <br />
-      <span class="measurement">
+    <span class="size-field">
+      <span class="size-heading">
+        <span data-label="size">{t.size}</span> (
+        <span data-label="longest">{t.longest}</span>)
+        <button
+          type="button"
+          class="size-help"
+          aria-haspopup="dialog"
+          aria-controls="size-guide"
+          aria-labelledby="size-guide-title"
+        >
+          ?
+        </button>
+      </span>
+      <label class="measurement">
+        <span class="sr-only" data-label="size">
+          {t.size}
+        </span>
         <span data-label="approx">{t.approx}</span>{" "}
         <input
           type="text"
@@ -64,8 +77,8 @@ const { labels: t, choices } = booking[Astro.props.lang];
           placeholder={t.sizeHint}
         />{" "}
         cm
-      </span>
-    </label>
+      </label>
+    </span>
     <label>
       <input type="checkbox" name="sizeUnknown" />{" "}
       <span data-label="undecided">{t.undecided}</span>
@@ -103,7 +116,19 @@ const { labels: t, choices } = booking[Astro.props.lang];
     gap: 0.4rem 0.625rem;
   }
 
+  .size-heading {
+    display: block;
+  }
+
   @media (max-width: 48rem) {
+    .size-field {
+      display: contents;
+    }
+
+    .size-heading {
+      grid-column: 1 / -1;
+    }
+
     .with-unknown {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
@@ -131,7 +156,29 @@ const { labels: t, choices } = booking[Astro.props.lang];
     }
   }
 
-  label {
+  .size-help {
+    position: relative;
+    width: 1rem;
+    height: 1rem;
+    margin-inline-start: 0.5rem;
+    vertical-align: middle;
+    padding: 0;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-royal-blue);
+    font: 600 0.75rem/1 var(--font-brand);
+    cursor: pointer;
+  }
+
+  .size-help::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+  }
+
+  label,
+  .size-field {
     min-width: 0;
   }
 

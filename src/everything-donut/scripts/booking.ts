@@ -167,8 +167,14 @@ form.querySelector("#add")!.addEventListener("click", () => {
   update();
   row.querySelector("select")!.focus();
 });
+const sizeGuide = document.querySelector<HTMLDialogElement>("#size-guide")!;
 list.addEventListener("click", (event) => {
-  if (!(event.target instanceof Element) || list.childElementCount <= 1) return;
+  if (!(event.target instanceof Element)) return;
+  if (event.target.closest(".size-help")) {
+    sizeGuide.showModal();
+    return;
+  }
+  if (list.childElementCount <= 1) return;
   const row = event.target
     .closest("button[data-remove]")
     ?.closest("[data-tattoo]");

@@ -12,6 +12,10 @@ export const labels = {
   send: "복사한 양식과 참고 이미지를 인스타그램 DM으로 보내 주세요.",
   skip: "선택 안 함",
   where: "예: 왼쪽 팔 안쪽",
+  sizeHelp: "작업 크기 재는 법",
+  sizeExample:
+    "도안 길이 재는 법 예시입니다. 도안의 가로와 세로 중 더 긴 쪽을 cm로 재 주세요.",
+  close: "닫기",
   longest: "가장 긴 변 기준",
   approx: "약",
   sizeHint: "예: 5.5",

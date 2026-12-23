@@ -33,6 +33,10 @@ export const labels: typeof Korean.labels = {
   send: "Send the copied form and your reference images via Instagram DM.",
   skip: "Not selected",
   where: "e.g. inner left arm",
+  sizeHelp: "How to measure your tattoo",
+  sizeExample:
+    "This example shows how to measure your design. Measure the longer of its width and height in centimeters.",
+  close: "Close",
   longest: "longest side",
   approx: "Approx.",
   sizeHint: "e.g. 5.5",
