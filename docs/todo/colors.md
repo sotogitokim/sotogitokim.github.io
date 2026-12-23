@@ -11,7 +11,11 @@
 | 1 | 스카이 블루 | `#3CA2E6` | `var(--color-sky-blue)` |
 | 2 | 로열 블루 | `#233EB5` | `var(--color-royal-blue)` |
 
-두 색은 이미지의 글씨 부분을 눈으로 비교한 추정값이다. 로열 블루는 언어 전환 버튼과 About 본문의 Everything Donut에 적용했다. 스카이 블루는 후보로 유지한다. 특히 첫 번째 색은 흰 배경에서 작은 글씨로 쓰기 전에 대비를 확인한다.
+두 색은 이미지의 글씨 부분을 눈으로 비교한 추정값이다. 로열 블루는 언어 전환 버튼과 About 본문의 Everything Donut에 적용했다. 스카이 블루는 Everything Club 소개글과 뒷면 덕담에 적용했다. 특히 첫 번째 색은 흰 배경에서 작은 글씨로 쓰기 전에 대비를 확인한다.
+
+## Everything Club 공지
+
+Rules 아래 공지문에 `#D00000` (`var(--color-notice-red)`)을 사용한다.
 
 ## 메뉴 연락처
 
