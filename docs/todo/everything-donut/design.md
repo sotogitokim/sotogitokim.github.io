@@ -35,7 +35,7 @@
 
 ### EN / KO 언어 전환
 
-- [x] 한·영 공개 페이지 오른쪽 상단에 기본 버튼을 `EN / KO` 순서로 표시하고 현재 언어 버튼을 비활성화한다.
+- [x] 한·영 공개 페이지 오른쪽 상단에 `[En]/[Ko]`를 로열 블루와 견본 05번 서체로 표시한다. 현재 언어는 밑줄과 안쪽 그림자로 구분하고 비활성화한다.
 - [ ] 화면에는 KO을 표시하되 한국어 URL은 `/ko/`, 문서 언어는 `ko`로 유지한다. 화면 읽기 도구가 각 언어 이름과 현재 선택을 읽도록 한다.
 - [ ] [일반 안내](../../../src/everything-donut/components/LanguageSwitch.astro), [예약 양식](../../../src/everything-donut/views/Booking.astro), [예약 확인서](../../../src/everything-donut/views/BookingConfirmation.astro)의 전환 UI를 맞춘다. 전환 후 아래 항목을 확인한다.
 
