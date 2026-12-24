@@ -1,0 +1,9 @@
+---
+import ClubWelcome from "../../../everything-donut/views/ClubWelcome.astro";
+import { languagePaths } from "../../../shared/i18n/languages";
+
+export const getStaticPaths = languagePaths;
+const { lang } = Astro.props;
+---
+
+<ClubWelcome lang={lang} />

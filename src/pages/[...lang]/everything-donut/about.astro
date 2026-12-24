@@ -1,0 +1,9 @@
+---
+import About from "../../../everything-donut/views/About.astro";
+import { languagePaths } from "../../../shared/i18n/languages";
+
+export const getStaticPaths = languagePaths;
+const { lang } = Astro.props;
+---
+
+<About lang={lang} />

@@ -1,0 +1,195 @@
+---
+import "../shared/styles/fonts.css";
+import "../shared/styles/colors.css";
+
+const fonts = [
+  { name: "Roboto Mono", family: "var(--font-body)" },
+  { name: "Pretendard Variable", family: "var(--font-heading)" },
+  {
+    name: "Courier",
+    alt: "Courier Prime",
+    local: 'local("Courier"), local("Courier Regular")',
+  },
+  {
+    name: "Cooper Black Condensed Regular",
+    alt: "Caprasimo",
+    local:
+      'local("Cooper Black Condensed Regular"), local("CooperBlackCondensed"), local("Cooper Black Condensed")',
+  },
+  {
+    name: "Tablet Gothic W02 SemiBold",
+    alt: "Barlow Condensed",
+    local:
+      'local("Tablet Gothic W02 SemiBold"), local("TabletGothicW02SemiBold"), local("Tablet Gothic SemiBold")',
+  },
+];
+---
+
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>폰트 견본 | Type Specimen</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <small>EVERYTHING DONUT / TYPE SPECIMEN</small>
+        <h1>폰트 견본</h1>
+        <a href="/design/color-specimen/">글씨 색상 견본 →</a>
+        <p>
+          같은 크기에서 서체 고유의 비율로 비교합니다. 한글은 모두 Pretendard
+          Variable로 표시합니다.
+        </p>
+        <label>
+          글자 크기 <input type="range" min="14" max="48" value="22" />{" "}
+          <output>22px</output>
+        </label>
+      </header>
+      {fonts.map(({ name, family, local, alt }, i) => (
+        <section data-local={local} data-alt={alt}>
+          <h2>
+            <small>0{i + 1}</small> {name}
+          </h2>
+          <span role="status">
+            {local ? "후보 · 기기에서 확인 중" : "사용 중 · 웹폰트"}
+          </span>
+          <div class="sample">
+            <p
+              lang="en"
+              style={{
+                fontFamily: family ?? alt,
+                fontWeight: alt === "Barlow Condensed" ? 600 : 400,
+              }}
+            >
+              We are all insignificant.
+              <br />
+              And that is why we can do anything.
+            </p>
+            <p lang="ko">
+              우리는 모두 하찮습니다.
+              <br />
+              그렇기 때문에 무엇이든 할 수 있습니다.
+            </p>
+          </div>
+          {local && (
+            <label>
+              내 기기에서만 미리보기{" "}
+              <input
+                type="file"
+                accept=".woff,.woff2,.otf,.ttf"
+                aria-label={name + " 파일 선택"}
+              />
+            </label>
+          )}
+        </section>
+      ))}
+    </main>
+  </body>
+</html>
+<script>
+  if (import.meta.env.DEV) import("../shared/styles/specimen.css");
+  const range = document.querySelector<HTMLInputElement>(
+    'input[type="range"]',
+  )!;
+  range.oninput = () => {
+    document.documentElement.style.setProperty("--size", range.value + "px");
+    document.querySelector("output")!.value = range.value + "px";
+  };
+  document
+    .querySelectorAll<HTMLElement>("section[data-local]")
+    .forEach((row, i) => {
+      const status = row.querySelector("span")!;
+      const english = row.querySelector<HTMLElement>("[lang=en]")!;
+      const file = row.querySelector<HTMLInputElement>("input")!;
+      const fallbackStyle = english.style.cssText;
+      let revision = 0;
+      let current: FontFace | undefined;
+      async function show(source?: File) {
+        const id = ++revision;
+        try {
+          const face = new FontFace(
+            "Specimen" + i,
+            source ? await source.arrayBuffer() : row.dataset.local!,
+          );
+          await face.load();
+          if (id !== revision) return;
+          if (current) document.fonts.delete(current);
+          document.fonts.add(face);
+          current = face;
+          english.style.fontWeight = "400";
+          english.style.fontFamily = face.family + ", var(--font-heading)";
+          status.textContent = source
+            ? "후보 · 선택한 파일 " + source.name
+            : "후보 · 기기 설치본";
+        } catch {
+          if (id !== revision) return;
+          english.style.cssText = fallbackStyle;
+          status.textContent =
+            (source ? "파일 읽기 실패 · " : "") +
+            "대체 서체로 표시 중 · " +
+            row.dataset.alt;
+        }
+      }
+      file.onchange = () => show(file.files?.[0]);
+      show();
+    });
+</script>
+<style>
+  body {
+    margin: 0;
+    color: #24221f;
+    font-family: var(--font-heading);
+  }
+  main {
+    max-width: 1120px;
+    margin: auto;
+    padding: clamp(18px, 5vw, 64px);
+  }
+  header {
+    padding-bottom: 32px;
+  }
+  h1 {
+    font-size: clamp(36px, 6vw, 64px);
+    margin: 12px 0;
+  }
+  small,
+  output {
+    font: 14px var(--font-body);
+    color: #914522;
+    margin-right: 10px;
+  }
+  section {
+    border-top: 1px solid #c8c5bc;
+    padding: 24px 0;
+  }
+  h2 {
+    font-size: 19px;
+    margin: 0 0 6px;
+  }
+  span,
+  label {
+    font-size: 14px;
+    color: #625d54;
+    overflow-wrap: anywhere;
+  }
+  input {
+    accent-color: #914522;
+    vertical-align: middle;
+    max-width: 100%;
+  }
+  .sample {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    column-gap: 32px;
+    font-size: var(--size, 22px);
+    line-height: 1.55;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    margin: 16px 0;
+  }
+  .sample p {
+    margin: 6px 0;
+  }
+</style>

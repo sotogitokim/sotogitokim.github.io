@@ -1,0 +1,50 @@
+.club-label {
+  line-height: 1;
+  color: var(--color-royal-blue);
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .club-link:not(:focus-visible) .club-label {
+    animation: flash-fill 0.8s steps(1, end) infinite;
+  }
+}
+
+@keyframes flash-fill {
+  0%,
+  16.667%,
+  33.333%,
+  50%,
+  66.667%,
+  83.333% {
+    color: var(--color-royal-blue);
+  }
+
+  0% {
+    background-color: #00ffff;
+  }
+  16.667% {
+    background-color: #ff39ee;
+  }
+  33.333% {
+    background-color: #ffff00;
+  }
+  50% {
+    background-color: #39ff14;
+  }
+  66.667% {
+    background-color: #ff9100;
+  }
+  83.333% {
+    background-color: #00ffad;
+  }
+
+  12%,
+  28.667%,
+  45.333%,
+  62%,
+  78.667%,
+  95.333% {
+    color: white;
+    background-color: white;
+  }
+}

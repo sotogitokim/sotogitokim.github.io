@@ -1,0 +1,200 @@
+---
+import "../../shared/styles/fonts.css";
+import "../../shared/styles/colors.css";
+import "../../everything-donut/styles/brand-font.css";
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <slot name="favicon" />
+    <title>영수증</title>
+  </head>
+  <body>
+    <main>
+      <h1 lang="en">Receipt</h1>
+      <form id="receipt" autocomplete="off" method="dialog">
+        <label>
+          Appointment Date &amp; Time
+          <textarea
+            name="date"
+            rows="1"
+            placeholder="2026.12.24 · 14:00"
+          ></textarea>
+        </label>
+        <h2>작업 가격</h2>
+        <div id="quotes">
+          <fieldset>
+            <legend>
+              Tattoo <b data-number>1</b>
+            </legend>
+            <textarea
+              name="formula"
+              rows="2"
+              aria-label="기본 식"
+              placeholder="8cm(최대 길이) × 3만원(센치당 기본 가격)"
+            ></textarea>
+            <div data-extras></div>
+            <div class="actions">
+              <button type="button" data-add-line>
+                [+ 식 추가]
+              </button>
+              <button type="button" data-remove-tattoo hidden>
+                [타투 삭제]
+              </button>
+            </div>
+            <label>
+              Estimated Duration
+              <textarea
+                name="duration"
+                rows="1"
+                placeholder="약 2시간"
+              ></textarea>
+            </label>
+          </fieldset>
+        </div>
+        <template id="extra">
+          <div class="line">
+            <input name="operator" aria-label="연산자" placeholder="+" />
+            <textarea
+              name="extra"
+              rows="1"
+              aria-label="추가 식"
+              placeholder="부위 추가 가격 또는 할인"
+            ></textarea>
+            <button type="button" data-remove-line aria-label="식 삭제">
+              ×
+            </button>
+          </div>
+        </template>
+        <button type="button" id="add-tattoo">
+          [+ 타투 추가]
+        </button>
+        <label>
+          최종 가격
+          <textarea name="price" rows="1" placeholder="총 작업 가격"></textarea>
+        </label>
+        <label>
+          Additional Instructions
+          <textarea
+            name="notice"
+            rows="5"
+            placeholder="**강조** 또는 - 목록 등 Markdown 사용 가능"
+          ></textarea>
+        </label>
+        <button type="submit">[Create Link]</button>
+      </form>
+      <div id="result" hidden>
+        <a target="_blank" rel="noopener noreferrer">
+          ↳ [미리보기]
+        </a>
+        <input readonly aria-label="고객용 링크" />
+        <button type="button">[링크 복사]</button>
+        <span role="status"></span>
+      </div>
+    </main>
+    <script>
+      import "../receipt-form";
+    </script>
+  </body>
+</html>
+<style>
+  main {
+    max-width: 38rem;
+    margin: 2rem auto;
+    padding: 0 0.75rem 4rem;
+  }
+  h1,
+  h2,
+  legend,
+  label,
+  button,
+  a {
+    font: 600 1.15rem var(--font-brand);
+  }
+  h1 {
+    font-size: 2.5rem;
+  }
+  h2 {
+    margin: 2rem 0 0;
+  }
+  label {
+    display: block;
+    margin-top: 1.4rem;
+  }
+  fieldset {
+    min-width: 0;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    border: none;
+    border-top: 1px solid;
+  }
+  legend {
+    padding: 0 0.6rem 0 0;
+    font-style: italic;
+  }
+  input,
+  textarea {
+    font-size: 1rem;
+    line-height: 1.4;
+    padding: 0.55rem;
+    width: 100%;
+    box-sizing: border-box;
+    display: block;
+    border: 1px solid #aaa;
+    border-radius: 0;
+    margin-top: 0.5rem;
+  }
+  textarea {
+    field-sizing: content;
+    resize: vertical;
+    min-height: 2.65rem;
+  }
+  [name="notice"] {
+    min-height: 8rem;
+  }
+  .line {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr) 2rem;
+    align-items: start;
+    gap: 0.5rem;
+  }
+  .line input {
+    text-align: center;
+  }
+  .line button {
+    margin-top: 0.5rem;
+    font-size: 1.4rem;
+  }
+  button,
+  a {
+    border: 0;
+    background: none;
+    padding: 0.45rem 0;
+    cursor: pointer;
+    color: var(--color-royal-blue);
+    text-decoration: none;
+    font-size: 1rem;
+  }
+  .actions {
+    display: flex;
+    justify-content: space-between;
+  }
+  .actions + label {
+    margin-top: 0.35rem;
+  }
+  #add-tattoo {
+    display: block;
+    margin: 0.5rem 0 0 auto;
+  }
+  [type="submit"] {
+    margin-top: 1rem;
+    font-size: 1.25rem;
+  }
+  #result {
+    margin-top: 1rem;
+  }
+</style>

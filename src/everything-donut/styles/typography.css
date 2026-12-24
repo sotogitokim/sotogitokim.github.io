@@ -1,0 +1,16 @@
+@import "./brand-font.css";
+
+.donut-type :is(h1, h2) {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+.donut-type .brand-name {
+  font-size: 1.1em;
+  letter-spacing: 0.04em;
+  font-family: var(--font-brand);
+  font-style: italic;
+  text-decoration: underline;
+  font-weight: 600;
+  color: var(--color-royal-blue);
+}

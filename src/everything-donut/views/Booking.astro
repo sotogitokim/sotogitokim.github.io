@@ -1,0 +1,478 @@
+---
+import "@fontsource/courier-prime/latin-400.css";
+import { Image } from "astro:assets";
+import sample from "../assets/images/design_sample.PNG";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import English from "../content/en/booking.md";
+import Korean from "../content/ko/booking.md";
+import type { Language } from "../../shared/i18n/languages";
+import TattooFields from "../components/TattooFields.astro";
+import { instagram } from "../contact";
+import { booking } from "../i18n/booking";
+interface Props {
+  lang: Language;
+}
+const { lang } = Astro.props;
+const { labels: t, choices } = booking[lang];
+const Guide = lang === "en" ? English : Korean;
+const OtherGuide = lang === "en" ? Korean : English;
+const questions = ["health", "experience"] as const;
+---
+
+<BaseLayout lang={lang} title={t.title}>
+  <main>
+    <h1 data-label="heading">{t.heading}</h1>
+    <div id="guide">
+      <Guide />
+    </div>
+    <template id="other-guide">
+      <OtherGuide />
+    </template>
+    <hr />
+    <h2 data-label="title">{t.title}</h2>
+    <p data-label="privacy">{t.privacy}</p>
+    <noscript>{t.noScript}</noscript>
+    <form id="booking" autocomplete="off" method="dialog">
+      <h3>
+        <span data-label="customer">{t.customer}</span>
+      </h3>
+      <p>
+        <label>
+          <span data-label="name">{t.name}</span>{" "}
+          <span class="required">*</span>
+          <br />
+          <input name="name" required />
+        </label>
+      </p>
+      <p>
+        <label>
+          <span data-label="birth">{t.birth}</span>{" "}
+          <span class="required">*</span> (
+          <span data-label="format">{t.format}</span>)
+          <br />
+          <input
+            name="birth"
+            inputmode="numeric"
+            pattern="[0-9]{8}"
+            maxlength="8"
+            data-hint="birthHint"
+            placeholder={t.birthHint}
+            required
+          />
+        </label>
+      </p>
+      {questions.map((key) => (
+        <fieldset>
+          <legend>
+            <span data-label={key}>{t[key]}</span>{" "}
+            <span class="required">*</span>
+          </legend>
+          {Object.entries(choices[key]).map(([value, label]) => (
+            <label>
+              <input type="radio" name={key} value={value} required />{" "}
+              <span data-choice={key} data-value={value}>
+                {label}
+              </span>{" "}
+            </label>
+          ))}
+          {key === "health" && (
+            <label hidden data-detail={key}>
+              <br />
+              <span data-label="detail">{t.detail}</span>
+              <br />
+              <textarea name={key + "Detail"} disabled></textarea>
+            </label>
+          )}
+        </fieldset>
+      ))}
+      <h3>
+        <span data-label="dates">{t.dates}</span> (
+        <span data-label="format">{t.format}</span>)
+      </h3>
+      {[1, 2, 3].map((n) => (
+        <p class="date-choice">
+          <label>
+            <span data-rank={n - 1}>{t.ranks[n - 1]}</span>{" "}
+            <input
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]{8}"
+              maxlength="8"
+              data-date
+              data-hint="dateHint"
+              placeholder={t.dateHint}
+              name={"date" + n}
+            />
+          </label>
+        </p>
+      ))}
+      <p>
+        <label>
+          <span data-label="notes">{t.notes}</span>
+          <br />
+          <textarea name="notes" rows="3"></textarea>
+        </label>
+      </p>
+      <h3>
+        <span data-label="tattoos">{t.tattoos}</span>
+      </h3>
+      <div class="tattoo-details">
+        <div id="tattoos">
+          <TattooFields lang={lang} />
+        </div>
+        <button class="bracket" type="button" id="add">
+          [<span data-label="add">{t.add}</span>]
+        </button>
+      </div>
+      <hr />
+      <p class="confirmation">
+        <label>
+          <input type="checkbox" name="confirmed" required />{" "}
+          <span data-label="confirm">{t.confirm}</span>{" "}
+          <span class="required">*</span>
+        </label>
+      </p>
+      <details id="preview">
+        <summary>
+          [<span data-label="preview">{t.preview}</span>]
+        </summary>
+        <textarea
+          id="message"
+          aria-label={t.preview}
+          readonly
+          rows="16"
+        ></textarea>
+      </details>
+      <p id="errors"></p>
+      <button
+        class="bracket"
+        type="button"
+        id="copy"
+        disabled
+        aria-describedby="errors"
+      >
+        [<span data-label="copy">{t.copy}</span>]
+      </button>
+      <p role="status" id="feedback"></p>
+      <p>
+        <span data-label="send">{t.send}</span>
+        <br />
+        <a
+          class="instagram"
+          href={instagram.href}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span aria-hidden="true">↳</span> [{instagram.label}]
+        </a>
+      </p>
+    </form>
+    <dialog
+      id="size-guide"
+      aria-labelledby="size-guide-title"
+      aria-describedby="size-example"
+    >
+      <form method="dialog">
+        <button class="close-guide" type="submit" autofocus>
+          <span aria-hidden="true">×</span>
+          <span class="sr-only" data-label="close">
+            {t.close}
+          </span>
+        </button>
+      </form>
+      <h3 id="size-guide-title" data-label="sizeHelp">
+        {t.sizeHelp}
+      </h3>
+      <div class="sample">
+        <Image src={sample} alt="" width={800} format="webp" loading="lazy" />
+        <span class="dimension" aria-hidden="true">
+          8 cm
+        </span>
+      </div>
+      <p id="size-example" data-label="sizeExample">
+        {t.sizeExample}
+      </p>
+    </dialog>
+  </main>
+</BaseLayout>
+<script>
+  import "../scripts/booking";
+</script>
+
+<style>
+  main :global(.sr-only) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  #size-guide {
+    box-sizing: border-box;
+    width: min(26rem, 92vw);
+    max-height: 85dvh;
+    padding: 1.25rem;
+    border: 0;
+  }
+
+  #size-guide::backdrop {
+    background: rgb(0 0 0 / 25%);
+  }
+
+  .close-guide {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.4rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    background: transparent;
+    border: 0;
+    font: 1.65rem/1 sans-serif;
+    cursor: pointer;
+  }
+
+  #size-guide-title {
+    margin: 0 2rem 0 0;
+  }
+
+  .sample {
+    position: relative;
+    margin-right: 8%;
+  }
+
+  .sample img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Align the dimension line with the artwork inside the PNG margins. */
+  .dimension {
+    position: absolute;
+    inset: 75% 0 auto 11.5%;
+    border-top: 2px solid;
+    color: var(--color-royal-blue);
+    text-align: center;
+    padding-top: 0.3rem;
+    font-size: 0.875rem;
+  }
+
+  .dimension::before,
+  .dimension::after {
+    content: "";
+    position: absolute;
+    top: -0.45rem;
+    height: 0.8rem;
+    border-left: 2px solid;
+  }
+
+  .dimension::before {
+    left: 0;
+  }
+  .dimension::after {
+    right: 0;
+  }
+
+  #size-example {
+    margin: 0;
+    line-height: 1.5;
+    font-size: 0.9rem;
+  }
+
+  main :global(:is(h1, h2, h3, [data-tattoo] legend)) {
+    font-family: var(--font-brand);
+    font-weight: 600;
+  }
+
+  #guide :global(:is(h2, h3)),
+  h2 {
+    font-size: 1.5rem;
+    margin-block: 2.5rem 1rem;
+  }
+
+  #guide :global(li + li) {
+    margin-top: 0.5rem;
+  }
+
+  hr {
+    margin: 2.5rem calc(2mm - 8px);
+    border: 0;
+    border-top: 1px solid currentColor;
+  }
+
+  .confirmation,
+  form :global(.bracket) {
+    color: var(--color-royal-blue);
+  }
+
+  form :global(.bracket) {
+    font: 600 1rem var(--font-brand);
+  }
+
+  .instagram {
+    display: inline-block;
+    margin-top: 0.4rem;
+    color: var(--color-royal-blue);
+    font: 600 1rem var(--font-brand);
+    text-decoration: none;
+  }
+
+  .instagram span {
+    color: black;
+    font-family: sans-serif;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+
+  #message {
+    display: block;
+  }
+
+  form :global(button.bracket) {
+    padding: 0.4rem 0.65rem;
+    box-shadow:
+      0 2px 3px #0004,
+      0 0 2px #0003;
+  }
+
+  form :global(button.bracket:enabled:active) {
+    box-shadow: none;
+  }
+
+  #copy {
+    display: block;
+    margin-inline: auto;
+    color: black;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  #copy:disabled {
+    opacity: 1;
+    cursor: not-allowed;
+    transform: translateY(1px);
+    box-shadow:
+      inset 0 2px 3px #0005,
+      inset 1px 0 2px #0003;
+  }
+
+  [data-label="privacy"],
+  [data-label="send"] {
+    font-family: Courier, "Courier New", "Courier Prime", var(--font-heading);
+  }
+
+  [data-label="privacy"],
+  [data-label="send"],
+  .required,
+  #errors {
+    font-size: 0.8125rem;
+    color: var(--color-notice-red);
+  }
+
+  #errors {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  form > h3 {
+    margin-block: 3.5rem 1.5rem;
+    font-size: 1.35rem;
+  }
+
+  form :global(p),
+  form > fieldset {
+    margin: 1.75rem 0;
+  }
+
+  .date-choice:has(+ .date-choice) {
+    margin-bottom: 0.75rem;
+  }
+
+  .date-choice + .date-choice {
+    margin-top: 0;
+  }
+
+  form > fieldset {
+    border: none;
+    padding: 0;
+    min-width: 0;
+  }
+
+  legend {
+    padding: 0;
+    margin-bottom: 0.5rem;
+  }
+
+  form :global(:is(input, select, textarea)) {
+    font-size: 1rem;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  form
+    :global(
+      :is(input:not([type="checkbox"], [type="radio"]), select, textarea)
+    ) {
+    padding: 0.15rem 0.35rem;
+    margin-top: 0.5rem;
+  }
+
+  form :global(textarea) {
+    width: min(100%, 36rem);
+    resize: vertical;
+  }
+
+  form :global(textarea:not([readonly])) {
+    field-sizing: content;
+    min-height: 4rem;
+  }
+
+  form :global(label:has(> :is([type="radio"], [type="checkbox"]))) {
+    display: inline-block;
+    padding-block: 0.4rem;
+    margin-right: 0.75rem;
+    cursor: pointer;
+  }
+
+  form :global(input:is([type="radio"], [type="checkbox"])) {
+    appearance: none;
+    width: 1.9em;
+    height: 1.1em;
+    margin: 0;
+    vertical-align: -0.15em;
+    cursor: pointer;
+    color: inherit;
+    border: 0;
+    border-inline: 1.5px solid;
+    border-radius: 0;
+    background:
+      linear-gradient(currentColor 0 0) top left,
+      linear-gradient(currentColor 0 0) top right,
+      linear-gradient(currentColor 0 0) bottom left,
+      linear-gradient(currentColor 0 0) bottom right;
+    background-repeat: no-repeat;
+    background-size: 0.28em 1.5px;
+  }
+
+  form :global(input:checked)::before {
+    content: "";
+    display: block;
+    width: 0.6em;
+    aspect-ratio: 1;
+    margin: 0.25em auto;
+    background: currentColor;
+    border-radius: 50%;
+  }
+
+  .tattoo-details {
+    max-width: 41rem;
+  }
+
+  #add {
+    display: block;
+    margin-inline-start: auto;
+    margin-top: 0.35rem;
+  }
+</style>

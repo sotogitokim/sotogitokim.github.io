@@ -1,0 +1,9 @@
+---
+import EverythingClub from "../../../../everything-donut/views/EverythingClub.astro";
+import { languagePaths } from "../../../../shared/i18n/languages";
+
+export const getStaticPaths = languagePaths;
+const { lang } = Astro.props;
+---
+
+<EverythingClub lang={lang} />

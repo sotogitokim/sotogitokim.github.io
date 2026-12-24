@@ -1,0 +1,16 @@
+---
+import TypeSpecimen from "../../design/TypeSpecimen.astro";
+import ColorSpecimen from "../../design/ColorSpecimen.astro";
+
+export function getStaticPaths() {
+  if (!import.meta.env.DEV) return [];
+  return ["type-specimen", "color-specimen"].map((specimen) => ({
+    params: { specimen },
+  }));
+}
+
+const Specimen =
+  Astro.params.specimen === "color-specimen" ? ColorSpecimen : TypeSpecimen;
+---
+
+<Specimen />

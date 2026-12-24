@@ -1,0 +1,237 @@
+---
+import { Image } from "astro:assets";
+import rulesPhoto from "../assets/images/everything_club_rules.webp";
+import logo from "../assets/images/everything_club_01_trimmed.webp";
+import type { Language } from "../../shared/i18n/languages";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import English from "../content/en/everything-club.md";
+import Korean from "../content/ko/everything-club.md";
+import WishesEn from "../content/en/club-wishes.md";
+import WishesKo from "../content/ko/club-wishes.md";
+import { englishRules, koreanRules } from "../content/club-rules";
+import NoticeEn from "../content/en/everything-club-notice.md";
+import NoticeKo from "../content/ko/everything-club-notice.md";
+
+interface Props {
+  lang: Language;
+}
+const { lang } = Astro.props;
+const title = "Everything Club";
+const Content = lang === "ko" ? Korean : English;
+const Wishes = lang === "ko" ? WishesKo : WishesEn;
+// Vertical offsets in the 540 × 720 reference photo.
+const ruleOffsets = [197, 326, 396, 460, 526];
+const Notice = lang === "ko" ? NoticeKo : NoticeEn;
+---
+
+<BaseLayout lang={lang} title={title}>
+  <main data-localized>
+    <h1>
+      <Image class="club-logo" src={logo} alt={title} loading="eager" />
+    </h1>
+    <div class="club-intro">
+      <div class="wishes" aria-hidden="true" inert>
+        <Wishes />
+      </div>
+      <div class="closing-wish" aria-hidden="true" inert>
+        {lang === "ko"
+          ? "어떻게든 살아질 거야"
+          : "Somehow, life will go on."}
+      </div>
+      <div class="front">
+        <Content />
+      </div>
+    </div>
+    <section id="everything-club-rules">
+      <h2>Everything Club Rules</h2>
+      <div class="rules-sheet">
+        <Image
+          class="rules-photo"
+          src={rulesPhoto}
+          alt={lang === "ko"
+            ? "노란 줄노트에 손으로 쓴 Everything Club의 다섯 가지 규칙"
+            : "The five Everything Club rules handwritten on a yellow notepad"}
+          loading="lazy"
+        />
+        <ol class="rule-translations" role="list">
+          {englishRules.map((rule, index) => (
+            <li style={{ top: `${ruleOffsets[index] / 720 * 100}%` }}>
+              <span lang="en">{rule}</span>
+              <span lang="ko">{koreanRules[index]}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+    <div class="club-notice">
+      <Notice />
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  h1 {
+    margin-block: 2.5rem 0.75rem;
+  }
+
+  #everything-club-rules {
+    margin-block-start: clamp(5rem, 10vw, 8rem);
+  }
+
+  #everything-club-rules h2 {
+    font-size: clamp(1.875rem, 4vw, 2.25rem);
+    font-family: var(--font-brand);
+    font-weight: 600;
+    font-style: italic;
+    text-align: center;
+  }
+
+  .rules-sheet {
+    margin-inline: auto;
+    position: relative;
+    container-type: inline-size;
+    width: min(100%, 540px);
+  }
+
+  .rule-translations {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--color-royal-blue);
+    font-size: 2.05cqw;
+    line-height: 1.08;
+    font-weight: 600;
+    letter-spacing: normal;
+  }
+
+  .rule-translations li {
+    position: absolute;
+    left: 18%;
+    margin: 0;
+    display: grid;
+  }
+
+  .rules-photo {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .club-logo {
+    display: block;
+    width: min(100%, 480px);
+    height: auto;
+  }
+
+  @media (min-width: 64rem) {
+    .club-logo {
+      margin-inline: auto;
+    }
+  }
+
+  .club-notice {
+    font-family: Courier, "Courier New", "Pretendard Variable", monospace;
+    font-size: 0.8125rem;
+    color: var(--color-notice-red);
+  }
+
+  .club-intro {
+    position: relative;
+    isolation: isolate;
+    max-width: 54rem;
+    margin-inline: auto;
+    font-family: var(--font-brand);
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .club-intro:lang(ko) {
+    word-break: keep-all;
+  }
+
+  .club-intro :global(p) {
+    margin: 0;
+  }
+
+  .front {
+    font-size: 1.1875rem;
+    color: var(--color-sky-blue);
+    display: grid;
+    gap: 1.5lh;
+    padding-bottom: 1lh;
+  }
+
+  .front :global(p + p) {
+    margin-top: 0.65lh;
+  }
+
+  .front :global(.club-left),
+  .front :global(.club-right) {
+    width: 62%;
+  }
+
+  .front :global(.club-right) {
+    justify-self: end;
+    text-align: right;
+  }
+
+  .front :global(.club-closing) {
+    text-align: left;
+  }
+
+  .wishes,
+  .closing-wish {
+    position: absolute;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+    transform: scaleX(-1);
+    font-family: Courier, "Courier New", "Pretendard Variable", monospace;
+    color: var(--color-sky-blue);
+  }
+
+  .closing-wish {
+    right: 0;
+    bottom: 0;
+    opacity: 0.42;
+  }
+
+  .wishes {
+    inset: 0 0 1lh;
+    column-count: 3;
+    column-gap: 1.5em;
+    column-fill: auto;
+  }
+
+  .wishes :global(p) {
+    margin-bottom: 1lh;
+    opacity: 0.18;
+    widows: 1;
+    orphans: 1;
+  }
+
+  .wishes :global(p:nth-child(5n + 2)),
+  .wishes :global(p:nth-child(7n)) {
+    opacity: 0.3;
+  }
+
+  .wishes :global(p:nth-child(4n)) {
+    opacity: 0.1;
+  }
+
+  @media (max-width: 44rem) {
+    .front :global(.club-left),
+    .front :global(.club-right) {
+      width: 88%;
+    }
+
+    .wishes {
+      column-count: 1;
+    }
+  }
+</style>

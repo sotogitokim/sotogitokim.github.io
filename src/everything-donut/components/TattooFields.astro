@@ -1,0 +1,228 @@
+---
+import { booking } from "../i18n/booking";
+import type { Language } from "../../shared/i18n/languages";
+interface Props {
+  lang: Language;
+}
+const { labels: t, choices } = booking[Astro.props.lang];
+---
+
+<fieldset data-tattoo>
+  <legend>
+    <span data-label="tattoo">{t.tattoo}</span> <span data-number>1</span>
+  </legend>
+  {["D", "O", "N", "T"].map((letter) => (
+    <span
+      aria-hidden="true"
+      class="edge"
+      data-edge={letter}
+      style={{
+        backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="15"><text x="6" y="12" text-anchor="middle" font-family="sans-serif" font-size="14">${letter}</text></svg>`,
+        )}")`,
+      }}
+    />
+  ))}
+  <p>
+    <label>
+      <span data-label="type">{t.type}</span>{" "}
+      <select name="type">
+        <option value="" data-label="skip">
+          {t.skip}
+        </option>
+        {Object.entries(choices.type).map(([value, label]) => (
+          <option value={value} data-choice="type" data-value={value}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </label>
+  </p>
+  <p class="with-unknown">
+    <label>
+      <span data-label="placement">{t.placement}</span>{" "}
+      <input name="placement" data-hint="where" placeholder={t.where} />
+    </label>
+    <label>
+      <input type="checkbox" name="placementUnknown" />{" "}
+      <span data-label="undecided">{t.undecided}</span>
+    </label>
+  </p>
+  <p class="with-unknown">
+    <span class="size-field">
+      <span class="size-heading">
+        <span data-label="size">{t.size}</span> (
+        <span data-label="longest">{t.longest}</span>)
+        <button
+          type="button"
+          class="size-help"
+          aria-haspopup="dialog"
+          aria-controls="size-guide"
+          aria-labelledby="size-guide-title"
+        >
+          ?
+        </button>
+      </span>
+      <label class="measurement">
+        <span class="sr-only" data-label="size">
+          {t.size}
+        </span>
+        <span data-label="approx">{t.approx}</span>{" "}
+        <input
+          type="text"
+          inputmode="decimal"
+          size="7"
+          name="size"
+          data-hint="sizeHint"
+          placeholder={t.sizeHint}
+        />{" "}
+        cm
+      </label>
+    </span>
+    <label>
+      <input type="checkbox" name="sizeUnknown" />{" "}
+      <span data-label="undecided">{t.undecided}</span>
+    </label>
+  </p>
+  <p>
+    <label>
+      <span data-label="description">{t.description}</span>
+      <br />
+      <textarea name="description" rows="3"></textarea>
+    </label>
+  </p>
+  <button class="bracket" type="button" data-remove hidden>
+    [<span data-label="remove">{t.remove}</span>]
+  </button>
+</fieldset>
+
+<style>
+  fieldset {
+    position: relative;
+    min-width: 0;
+    margin: 0;
+    border: 0;
+    padding: 1.75rem clamp(1.4rem, 4vw, 2.5rem);
+  }
+
+  fieldset + fieldset {
+    margin-top: 1.5rem;
+  }
+
+  .with-unknown {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.625rem;
+  }
+
+  .size-heading {
+    display: block;
+  }
+
+  @media (max-width: 48rem) {
+    .size-field {
+      display: contents;
+    }
+
+    .size-heading {
+      grid-column: 1 / -1;
+    }
+
+    .with-unknown {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .with-unknown > label:last-child {
+      margin-right: 0;
+      white-space: nowrap;
+    }
+
+    [name="placement"] {
+      display: block;
+      width: min(100%, 20ch);
+    }
+
+    .measurement {
+      display: flex;
+      align-items: baseline;
+      gap: 0.35rem;
+    }
+
+    [name="size"] {
+      min-width: 0;
+      width: 8ch;
+    }
+  }
+
+  .size-help {
+    position: relative;
+    width: 1rem;
+    height: 1rem;
+    margin-inline-start: 0.5rem;
+    vertical-align: middle;
+    padding: 0;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-royal-blue);
+    font: 600 0.75rem/1 var(--font-brand);
+    cursor: pointer;
+  }
+
+  .size-help::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+  }
+
+  label,
+  .size-field {
+    min-width: 0;
+  }
+
+  legend {
+    float: left;
+    padding: 0;
+    font-size: 1.15rem;
+  }
+
+  p:first-of-type {
+    clear: both;
+    padding-top: 1rem;
+  }
+
+  .edge {
+    position: absolute;
+    pointer-events: none;
+    background-size: 12px 15px;
+  }
+
+  [data-edge="D"],
+  [data-edge="N"] {
+    inset-inline: 0;
+    height: 15px;
+    background-repeat: round no-repeat;
+  }
+
+  [data-edge="O"],
+  [data-edge="T"] {
+    inset-block: 15px;
+    width: 12px;
+    background-repeat: no-repeat round;
+  }
+
+  [data-edge="D"] {
+    top: 0;
+  }
+  [data-edge="O"] {
+    right: 0;
+  }
+  [data-edge="N"] {
+    bottom: 0;
+  }
+  [data-edge="T"] {
+    left: 0;
+  }
+</style>

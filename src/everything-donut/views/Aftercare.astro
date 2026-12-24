@@ -1,0 +1,28 @@
+---
+import type { Language } from "../../shared/i18n/languages";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import English from "../content/en/aftercare.md";
+import Korean from "../content/ko/aftercare.md";
+
+interface Props {
+  lang: Language;
+}
+const { lang } = Astro.props;
+const title = "Tattoo Aftercare";
+const Content = lang === "ko" ? Korean : English;
+---
+
+<BaseLayout lang={lang} title={title} hideMenu>
+  <main data-localized>
+    <h1 lang="en">{title}</h1>
+    <Content />
+  </main>
+</BaseLayout>
+
+<style>
+  main :global(h1),
+  main :global(h2) {
+    font-family: var(--font-brand);
+    font-weight: 600;
+  }
+</style>
