@@ -1,0 +1,260 @@
+---
+import "../styles/brand-font.css";
+import { Image } from "astro:assets";
+import comingSoon from "../assets/images/coming_soon.png";
+import LanguageSwitch from "./LanguageSwitch.astro";
+import { instagram, email } from "../contact";
+import type { Language } from "../../shared/i18n/languages";
+
+interface Props {
+  lang: Language;
+  hideMenu?: boolean;
+  persistent?: boolean;
+}
+
+const { lang, hideMenu = false, persistent = false } = Astro.props;
+const Wrapper = persistent ? "div" : "header";
+const prefix = lang === "ko" ? "/ko" : "";
+const pages = [
+  { label: "Home", path: "/everything-donut/" },
+  { label: "About: Everything Donut 🍩", path: "/everything-donut/about/" },
+  { label: "Everything Club", path: "/everything-donut/everything-club/" },
+  { label: "Everything Club Members", path: null },
+  { label: "Tattoo Booking !", path: "/everything-donut/booking/" },
+];
+const current = Astro.url.pathname.replace(/\/?$/, "/");
+---
+
+<Wrapper class="navigation">
+  {!hideMenu && (
+    <>
+      {!persistent && (
+        <button type="button" class="bracket" lang="en" popovertarget="site-menu">
+          [Menu]
+        </button>
+      )}
+      <nav id="site-menu" popover={persistent ? undefined : "auto"} lang="en" aria-label="Menu">
+        <ul>
+          {pages.map(({ label, path }) => (
+            <li>
+              {path ? (
+                <a
+                  class="bracket"
+                  data-path={path}
+                  href={prefix + path}
+                  aria-current={current === prefix + path ? "page" : undefined}
+                >
+                  [{label}]
+                </a>
+              ) : (
+                <button class="bracket" type="button" disabled>
+                  <span>[{label}]</span>
+                  <Image
+                    class="coming-soon"
+                    src={comingSoon}
+                    alt="Coming soon"
+                    width={660}
+                    format="webp"
+                    loading="eager"
+                  />
+                </button>
+              )}
+            </li>
+          ))}
+          {[instagram, email].map(({ label, href }) => (
+            <li class="contact">
+              <a
+                class="bracket"
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {label === email.label ? "Email" : "Instagram"}
+                <br />[{label}]
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </>
+  )}
+  {!persistent && <LanguageSwitch lang={lang} />}
+</Wrapper>
+
+<script>
+  const menu = document.querySelector<HTMLElement>("#site-menu[popover]");
+  if (menu) {
+    menu
+      .querySelector('[aria-current="page"]')
+      ?.addEventListener("click", (event) => {
+        event.preventDefault();
+        menu.hidePopover();
+      });
+
+    // Booking and article pages can switch language without reloading the header.
+    document.addEventListener("language-changed", () => {
+      const prefix = document.documentElement.lang === "ko" ? "/ko" : "";
+      for (const link of menu.querySelectorAll<HTMLAnchorElement>(
+        "[data-path]",
+      )) {
+        link.href = prefix + link.dataset.path;
+      }
+    });
+  }
+</script>
+
+<style>
+  .navigation {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    color: var(--color-royal-blue);
+    font: 600 1rem var(--font-brand);
+  }
+
+  .navigation > button {
+    margin-inline-end: auto;
+  }
+
+  nav {
+    position: fixed;
+    inset: 0 auto 0 0;
+    margin: auto 0;
+    border: 0;
+    padding: 0;
+    --radius: min(100vw, clamp(20rem, 50dvh - 2.75rem, 31rem));
+    width: var(--radius);
+    height: min(100dvh - 5.5rem, 2 * var(--radius));
+    color: inherit;
+    background: transparent;
+    font-size: clamp(0.875rem, var(--radius) / 23, 1.25rem);
+    pointer-events: none;
+  }
+
+  nav:not([popover]) {
+    z-index: 1;
+    height: min(100dvh, 2 * var(--radius));
+  }
+
+  /* Fade both edges of the arc without blurring the links. */
+  nav::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(255 255 255 / 55%);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    mask-image: radial-gradient(
+      circle var(--radius) at left center,
+      transparent 26%,
+      #000 35%,
+      #000 91%,
+      transparent 100%
+    );
+  }
+
+  ul {
+    position: relative;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    list-style: none;
+    display: grid;
+    align-content: center;
+    grid-auto-rows: minmax(
+      clamp(2rem, min(7.5dvh, var(--radius) * 0.15), 4.6rem),
+      auto
+    );
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
+    padding-left: 38%;
+  }
+
+  li:nth-child(3),
+  li:nth-last-child(3) {
+    padding-left: 36%;
+  }
+  li:nth-child(2),
+  li:nth-last-child(2) {
+    padding-left: 32%;
+  }
+  li:first-child,
+  li:last-child {
+    padding-left: 24%;
+  }
+
+  li.contact {
+    color: var(--color-contact-pink);
+    line-height: 1.1;
+  }
+
+  .contact .bracket {
+    padding-block: 0.15rem;
+  }
+
+  li:not(.contact)::before {
+    content: "↳";
+    font: 1.15em/1 sans-serif;
+    color: black;
+  }
+
+  li .bracket {
+    overflow-wrap: anywhere;
+    pointer-events: auto;
+  }
+
+  nav a[data-path="/everything-donut/booking/"] {
+    font-family: var(--font-display);
+    font-weight: 400;
+  }
+
+  li button:disabled {
+    position: relative;
+    opacity: 1;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  /* Center the lettering within its transparent canvas. */
+  .coming-soon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    height: auto;
+    transform: translate(calc(-50% - 2px), -49%);
+    filter: drop-shadow(0 0 1px white) drop-shadow(0 0 2px white);
+    pointer-events: none;
+  }
+
+  @media (max-height: 480px) {
+    li {
+      padding-left: 34%;
+    }
+    li:nth-child(3),
+    li:nth-last-child(3) {
+      padding-left: 33%;
+    }
+    li:nth-child(2),
+    li:nth-last-child(2) {
+      padding-left: 30%;
+    }
+    li:first-child,
+    li:last-child {
+      padding-left: 26%;
+    }
+    nav::before {
+      mask-image: radial-gradient(
+        circle var(--radius) at left center,
+        transparent 21%,
+        #000 30%,
+        #000 91%,
+        transparent 100%
+      );
+    }
+  }
+</style>

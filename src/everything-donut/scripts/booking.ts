@@ -77,7 +77,8 @@ function update() {
   const name = read("name"),
     birth = read("birth");
   let missing = !name || !birth;
-  if (birth && (!validDate(birth) || birth > today)) problems.push(t.birthError);
+  if (birth && (!validDate(birth) || birth > today))
+    problems.push(t.birthError);
   const lines = [
     "[Everything Donut — " + t.title + "]",
     "",
@@ -138,19 +139,16 @@ function translate(root: ParentNode) {
     el.textContent = t.ranks[Number(el.dataset.rank)];
   });
 }
-const switcher = document.querySelector<HTMLButtonElement>("#switch-language")!;
+const switcher = document.querySelector<HTMLFormElement>(
+  "[data-language-switch]",
+)!;
 const guide = document.querySelector("#guide")!;
 const alternate = document.querySelector<HTMLTemplateElement>("#other-guide")!;
-switcher.addEventListener("click", () => {
-  const url = new URL(location.href);
-  url.pathname =
-    lang === "ko" ? url.pathname.replace(/^\/ko\//, "/") : "/ko" + url.pathname;
-  history.replaceState(history.state, "", url);
-  switcher.lang = lang;
-  switcher.textContent = lang === "ko" ? "한국어" : "English";
-  lang = lang === "ko" ? "en" : "ko";
+switcher.addEventListener("language-request", (event) => {
+  // Translate in place so answers stay in the current form.
+  event.preventDefault();
+  lang = (event as CustomEvent<typeof lang>).detail;
   ({ labels: t, choices } = booking[lang]);
-  document.documentElement.lang = lang;
   document.title = t.title + " | Everything Donut";
   const previous = Array.from(guide.childNodes);
   guide.replaceChildren(alternate.content);
@@ -169,8 +167,14 @@ form.querySelector("#add")!.addEventListener("click", () => {
   update();
   row.querySelector("select")!.focus();
 });
+const sizeGuide = document.querySelector<HTMLDialogElement>("#size-guide")!;
 list.addEventListener("click", (event) => {
-  if (!(event.target instanceof Element) || list.childElementCount <= 1) return;
+  if (!(event.target instanceof Element)) return;
+  if (event.target.closest(".size-help")) {
+    sizeGuide.showModal();
+    return;
+  }
+  if (list.childElementCount <= 1) return;
   const row = event.target
     .closest("button[data-remove]")
     ?.closest("[data-tattoo]");
@@ -197,3 +201,13 @@ copy.addEventListener("click", async () => {
 });
 window.addEventListener("pageshow", update);
 update();
+
+// Let older browsers grow editable fields along with the tattoo frame.
+if (!CSS.supports("field-sizing", "content")) {
+  form.addEventListener("input", ({ target }) => {
+    if (!(target instanceof HTMLTextAreaElement) || target.readOnly) return;
+    target.style.height = "auto";
+    const borders = target.offsetHeight - target.clientHeight;
+    target.style.height = target.scrollHeight + borders + "px";
+  });
+}

@@ -1,10 +1,24 @@
 ---
+import "../../shared/styles/fonts.css";
+import "../../shared/styles/colors.css";
+import "../styles/bracket.css";
+import Header from "../components/Header.astro";
+import Favicon from "../components/Favicon.astro";
 import type { Language } from "../../shared/i18n/languages";
 interface Props {
   lang: Language;
+  hideMenu?: boolean;
+  hideHeader?: boolean;
   title: string;
+  home?: boolean;
 }
-const { lang, title } = Astro.props;
+const {
+  lang,
+  title,
+  hideHeader = false,
+  home = false,
+  hideMenu = false,
+} = Astro.props;
 ---
 
 <!doctype html>
@@ -12,9 +26,37 @@ const { lang, title } = Astro.props;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Favicon />
     <title>{title} | Everything Donut</title>
   </head>
-  <body>
-    <slot />
+  <body class:list={{ home }}>
+    <div>
+      {!hideHeader && (
+        <Header lang={lang} hideMenu={hideMenu} persistent={home} />
+      )}
+      <slot />
+    </div>
   </body>
 </html>
+
+<style>
+  body {
+    display: flex;
+    flex-direction: column;
+    margin: 8px;
+    min-height: calc(100vh - 16px);
+    min-height: calc(100dvh - 16px);
+  }
+
+  body.home {
+    margin: 0;
+    overflow: hidden;
+    height: 100dvh;
+  }
+
+  /* Preserve the space previously occupied by the two contact rows. */
+  body:not(.home)::after {
+    content: "";
+    flex: 0 0 calc(9rem + env(safe-area-inset-bottom, 0px));
+  }
+</style>

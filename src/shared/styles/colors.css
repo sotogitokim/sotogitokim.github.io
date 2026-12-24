@@ -1,0 +1,13 @@
+:root {
+  --color-notice-red: #d00000;
+  --color-selection: #b3d7ff;
+
+  --color-contact-pink: #cf2678;
+  --color-royal-blue: #233eb5;
+
+  --color-sky-blue: #3ca2e6;
+}
+
+::selection {
+  background-color: var(--color-selection);
+}

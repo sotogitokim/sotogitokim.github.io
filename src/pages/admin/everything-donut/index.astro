@@ -1,0 +1,154 @@
+---
+import Favicon from "../../../everything-donut/components/Favicon.astro";
+import "../../../shared/styles/fonts.css";
+import "../../../shared/styles/colors.css";
+import "../../../everything-donut/styles/brand-font.css";
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <Favicon />
+    <title>Everything Donut Admin</title>
+  </head>
+  <body>
+    <main>
+      <h1 lang="en">Everything Donut Admin</h1>
+      <section>
+        <h2>작업 전</h2>
+        <a
+          href="/admin/everything-donut/receipt/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          ↳ [예약 확인서]
+        </a>
+      </section>
+      <section>
+        <h2>작업 후</h2>
+        <a
+          href="/admin/everything-donut/welcome-to-everything-club-maker/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          ↳ [Welcome 사진·링크 만들기]
+        </a>
+        <h3 lang="en">Aftercare + Welcome</h3>
+        <p>Aftercare는 자동으로 포함됩니다.</p>
+        <form autocomplete="off" method="dialog">
+          <label for="welcome">손님별 Welcome 링크</label>
+          <input
+            id="welcome"
+            type="url"
+            required
+            placeholder="손님에게 보낼 Welcome 링크를 붙여 넣으세요"
+          />
+          <button type="submit">[모음 링크 만들기]</button>
+        </form>
+        <div id="result" hidden>
+          <input readonly aria-label="손님용 모음 링크" />
+          <a target="_blank" rel="noopener noreferrer">
+            ↳ [손님 화면 보기]
+          </a>
+          <button type="button">[링크 복사]</button>
+        </div>
+        <p role="status"></p>
+      </section>
+    </main>
+    <script>
+      import { afterLinkFromWelcome } from "../../../shared/club-card";
+      const form = document.querySelector("form")!;
+      const input = form.querySelector("input")!;
+      const result = document.getElementById("result")!;
+      const output = result.querySelector("input")!;
+      const preview = result.querySelector("a")!;
+      const status = document.querySelector('[role="status"]')!;
+      function clearResult() {
+        result.hidden = true;
+        output.value = status.textContent = "";
+        preview.removeAttribute("href");
+      }
+      input.addEventListener("input", clearResult);
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        clearResult();
+        const url = afterLinkFromWelcome(input.value, location.origin);
+        if (!url) {
+          status.textContent =
+            "이 사이트에서 만든 Welcome 링크 전체를 붙여 넣어 주세요.";
+          return;
+        }
+        output.value = preview.href = url;
+        result.hidden = false;
+      });
+      result.querySelector("button")!.onclick = async () => {
+        const url = output.value;
+        try {
+          await navigator.clipboard.writeText(url);
+          if (output.value === url)
+            status.textContent = "모음 링크를 복사했어요.";
+        } catch {
+          if (output.value !== url) return;
+          output.select();
+          status.textContent = "선택된 링크를 직접 복사해 주세요.";
+        }
+      };
+    </script>
+  </body>
+</html>
+<style>
+  main {
+    max-width: 32rem;
+    margin: 3rem auto;
+    padding: 0 0.75rem;
+  }
+  h1,
+  h2,
+  h3,
+  a,
+  button,
+  label {
+    font: 600 1.1rem var(--font-brand);
+  }
+  h1 {
+    font-size: 2.25rem;
+  }
+  h2 {
+    font-size: 1.6rem;
+    margin: 2.5rem 0 0;
+  }
+  p {
+    font-size: 0.875rem;
+    margin: 0.5rem 0 1.5rem;
+  }
+  h3 {
+    margin: 1rem 0 0;
+  }
+  a,
+  button {
+    display: inline-block;
+    color: var(--color-royal-blue);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    text-decoration: none;
+    padding: 0.55rem 0;
+  }
+  input {
+    display: block;
+    font-size: 1rem;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.6rem;
+    margin: 0.5rem 0;
+  }
+  #result {
+    margin-top: 1rem;
+  }
+  #result button {
+    margin-left: 1rem;
+  }
+</style>

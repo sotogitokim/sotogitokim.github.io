@@ -1,0 +1,11 @@
+---
+import { languagePaths } from "../../../shared/i18n/languages";
+import { afterPath } from "../../../shared/club-card";
+export const getStaticPaths = languagePaths;
+const target = (Astro.props.lang === "ko" ? "/ko" : "") + afterPath;
+---
+
+<a href={target}>Aftercare &amp; Everything Club</a>
+<script is:inline define:vars={{ target }}>
+  location.replace(target + location.search + location.hash);
+</script>

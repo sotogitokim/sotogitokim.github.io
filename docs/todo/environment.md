@@ -64,7 +64,8 @@ npm run preview
 | 대상 | 저장 위치 | 관리 기준 |
 | --- | --- | --- |
 | 고정 원고와 번역 | GitHub | Markdown과 언어별 문구 사전을 코드와 함께 관리한다. |
-| 디자인 이미지·폰트 | GitHub | 로고, 아이콘, 배경, 질감, 장식 등은 `src/everything-donut/assets/`에 두고 디자인과 함께 변경·복구한다. |
+| [공통 폰트](fonts.md) | npm 패키지와 Git | 공통 CSS와 라이선스를 관리하고 빌드 시 사이트에 포함한다. |
+| 디자인 이미지 | GitHub | 로고, 아이콘, 배경, 질감, 장식 등은 `src/everything-donut/assets/`에 두고 디자인과 함께 변경·복구한다. |
 | 관리자 계정 | Supabase Auth | 비밀번호 해시는 Auth에서 관리한다. 별도 비밀번호 테이블을 만들지 않는다. |
 | [Everything Club 멤버](everything-donut/page/members.md) | Supabase Postgres | 캐릭터 정보와 이미지의 상대 경로만 저장한다. 실제 고객 명부는 만들지 않는다. |
 | 멤버 대표·추가 이미지 | Cloudflare R2 | 현재는 멤버 이미지에만 사용한다. 관리자 화면에서 재배포 없이 관리할 수 있게 한다. |

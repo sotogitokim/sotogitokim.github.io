@@ -1,0 +1,52 @@
+---
+interface Props {
+  standalone?: boolean;
+}
+const { standalone = false } = Astro.props;
+---
+
+<div class:list={["save", { standalone }]} lang="en">
+  <button type="button" class="bracket" id="save-card">
+    <span aria-hidden="true">↳</span> <span>[Download Welcome Card as PNG]</span>
+  </button>
+  <span role="status"></span>
+</div>
+<script>
+  import "../scripts/save-card";
+</script>
+<style>
+  .save {
+    display: grid;
+    justify-items: start;
+    font: 600 1rem var(--font-brand);
+  }
+  .standalone {
+    position: fixed;
+    justify-items: center;
+    inset: auto 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    margin: 0;
+  }
+  button {
+    font: inherit;
+    color: var(--color-royal-blue);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0.4rem 0.15rem;
+    display: inline-flex;
+    align-items: center;
+    text-align: left;
+    text-wrap: balance;
+    gap: 0.4em;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  button span:first-child {
+    color: black;
+  }
+  [role="status"]:not(:empty) {
+    background: white;
+    padding: 0.25rem;
+  }
+</style>

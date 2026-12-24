@@ -1,0 +1,40 @@
+---
+import { languagePaths } from "../../../shared/i18n/languages";
+import "../../../shared/styles/fonts.css";
+import "../../../shared/styles/colors.css";
+import "../../../everything-donut/styles/brand-font.css";
+import Favicon from "../../../everything-donut/components/Favicon.astro";
+import MembershipCard from "../../../everything-donut/components/MembershipCard.astro";
+import CardDownload from "../../../everything-donut/components/CardDownload.astro";
+
+export const getStaticPaths = languagePaths;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <Favicon />
+    <title>Everything Club · Membership Card</title>
+  </head>
+  <body>
+    <main>
+      <MembershipCard />
+    </main>
+    <CardDownload standalone />
+  </body>
+</html>
+<style>
+  body {
+    margin: 0;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+  }
+  main {
+    width: min(100vw, calc((100svh - 3rem) * 0.75), 36rem);
+    margin-bottom: 3rem;
+  }
+</style>

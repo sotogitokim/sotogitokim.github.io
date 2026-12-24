@@ -1,7 +1,9 @@
 ---
+import "../styles/typography.css";
+import { Picture } from "astro:assets";
+import logo from "../assets/images/everything_donut_logo_blur_trimmed.webp";
 import type { Language } from "../../shared/i18n/languages";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import LanguageSwitch from "../components/LanguageSwitch.astro";
 import English from "../content/en/about.md";
 import Korean from "../content/ko/about.md";
 import ReturningTattooEn from "../content/en/returning-tattoo.md";
@@ -17,17 +19,131 @@ const ReturningTattoo = lang === "ko" ? ReturningTattooKo : ReturningTattooEn;
 ---
 
 <BaseLayout lang={lang} title={title}>
-  <LanguageSwitch lang={lang} />
-  <main data-localized>
+  <Picture
+    class="logo"
+    src={logo}
+    alt=""
+    draggable="false"
+    width={800}
+    widths={[240, 400, 480, 800]}
+    formats={["avif"]}
+    fallbackFormat="webp"
+    quality={45}
+    sizes="(max-width: 667px) 60vw, 400px"
+    loading="eager"
+  />
+  <main class="donut-type" data-localized>
     <h1>{title}</h1>
-    <Content />
+    <round-intro>
+      <Content />
+    </round-intro>
     <section id="returning-tattoo">
-      <h2>
-        {lang === "ko"
-          ? "타투를 다시 시작하기까지"
-          : "How I Returned to Tattooing"}
-      </h2>
+      <h2 lang="en">How I Returned to Tattooing</h2>
       <ReturningTattoo />
     </section>
   </main>
 </BaseLayout>
+
+<style>
+  round-intro {
+    display: block;
+  }
+
+  round-intro::before {
+    content: "";
+    float: left;
+    width: min(38%, 14rem);
+    height: var(--curve-height, 0px);
+    shape-outside: polygon(
+      0 0,
+      100% 0,
+      73% 4%,
+      51% 10%,
+      26% 20%,
+      11% 30%,
+      3% 40%,
+      0 50%,
+      3% 60%,
+      11% 70%,
+      26% 80%,
+      51% 90%,
+      73% 96%,
+      100% 100%,
+      0 100%
+    );
+  }
+
+  @media (min-width: 64rem) {
+    round-intro::before {
+      width: 9rem;
+    }
+
+    round-intro :global(p) {
+      white-space: pre-line;
+    }
+  }
+
+  #returning-tattoo {
+    margin-top: 4rem;
+  }
+
+  h2 {
+    font-size: 1.375rem;
+  }
+
+  main :global(p) {
+    line-height: 1.6;
+  }
+
+  .logo {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(60vw, 400px);
+    height: auto;
+    opacity: 0.2;
+    z-index: -1;
+    pointer-events: none;
+    user-select: none;
+  }
+</style>
+
+<script>
+  class RoundIntro extends HTMLElement {
+    private observer = new ResizeObserver(() => this.fit());
+    private width = 0;
+
+    connectedCallback() {
+      this.observer.observe(this);
+      this.fit(true);
+      document.fonts.ready.then(() => this.fit(true));
+    }
+
+    disconnectedCallback() {
+      this.observer.disconnect();
+    }
+
+    private fit(force = false) {
+      if (!this.isConnected || (!force && this.width === this.clientWidth))
+        return;
+      this.width = this.clientWidth;
+      const last = this.lastElementChild!;
+      const top = this.getBoundingClientRect().top;
+      const setHeight = (n: number) =>
+        this.style.setProperty("--curve-height", n + "px");
+      // Find the shortest curve that contains the final line in either language.
+      setHeight(0);
+      let low = last.getBoundingClientRect().bottom - top;
+      let high = low * 2;
+      for (let i = 0; i < 8; i++) {
+        const mid = (low + high) / 2;
+        setHeight(mid);
+        if (last.getBoundingClientRect().bottom - top > mid) low = mid;
+        else high = mid;
+      }
+      setHeight(high);
+    }
+  }
+  customElements.define("round-intro", RoundIntro);
+</script>

@@ -1,0 +1,231 @@
+---
+import { presets } from "../../../admin/club-photo";
+import { maxCaptionLength } from "../../../shared/club-card";
+import Favicon from "../../../everything-donut/components/Favicon.astro";
+import "../../../shared/styles/fonts.css";
+import "../../../shared/styles/colors.css";
+import "../../../everything-donut/styles/brand-font.css";
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <Favicon />
+    <title>welcome to everything club maker</title>
+  </head>
+  <body>
+    <main>
+      <h1 lang="en">welcome to everything club maker</h1>
+      <label for="file">타투 사진 (선택)</label>
+      <input type="file" accept="image/*" id="file" />
+      <label for="quality">사진 화질</label>
+      <select id="quality">
+        {presets.map(({ label }) => (
+          <option>{label}</option>
+        ))}
+      </select>
+      <label for="caption">사진 아래 문구 (선택)</label>
+      <textarea
+        id="caption"
+        rows="2"
+        maxlength={maxCaptionLength}
+        autocomplete="off"
+        placeholder="2026.12.24 · Pyeongtaek"
+      ></textarea>
+      <label for="language">처음 열리는 언어</label>
+      <select id="language">
+        <option value="en">English</option>
+        <option value="ko">한국어</option>
+      </select>
+      <label for="destination">손님용 링크</label>
+      <select id="destination">
+        <option value="guest">Welcome to Everything Club</option>
+        <option value="after">Aftercare + Welcome to Everything Club</option>
+      </select>
+      <a
+        id="common"
+        href="/everything-donut/after-linkhub/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        ↳ [사진 없는 공통 안내 링크]
+      </a>
+      <div id="result" hidden>
+        <img id="preview" alt="압축한 타투 사진" />
+        <div id="line"></div>
+        <p class="actions">
+          <a id="guest" target="_blank" rel="noopener noreferrer">
+            ↳ [손님 화면 보기]
+          </a>
+          <a id="card" target="_blank" rel="noopener noreferrer">
+            ↳ [가입 카드 미리보기]
+          </a>
+          <button id="copy" type="button">
+            [링크 복사]
+          </button>
+          <button type="button" id="clear">
+            [초기화]
+          </button>
+        </p>
+        <input id="link" readonly aria-label="손님용 링크" />
+        <small id="length"></small>
+      </div>
+      <p role="status"></p>
+    </main>
+    <script>
+      import { compress, presets } from "../../../admin/club-photo";
+      import { afterPath, cardLinks } from "../../../shared/club-card";
+      const file = document.querySelector<HTMLInputElement>("#file")!;
+      const caption = document.querySelector<HTMLTextAreaElement>("#caption")!;
+      const language = document.querySelector<HTMLSelectElement>("#language")!;
+      const preview = document.querySelector<HTMLImageElement>("#preview")!;
+      const result = document.getElementById("result")!;
+      const link = document.querySelector<HTMLInputElement>("#link")!;
+      const status = document.querySelector<HTMLElement>('[role="status"]')!;
+      const qualitySelect =
+        document.querySelector<HTMLSelectElement>("#quality")!;
+      const guest = result.querySelector<HTMLAnchorElement>("#guest")!;
+      const card = result.querySelector<HTMLAnchorElement>("#card")!;
+      const destination =
+        document.querySelector<HTMLSelectElement>("#destination")!;
+      const common = document.querySelector<HTMLAnchorElement>("#common")!;
+      function refresh() {
+        common.href = (language.value === "ko" ? "/ko" : "") + afterPath;
+        const photo = preview.getAttribute("src") ?? "";
+        caption.disabled = !photo;
+        qualitySelect.disabled = !file.files?.length;
+        if (!photo && file.files?.length) return;
+        const urls = cardLinks(
+          location.origin,
+          language.value,
+          photo,
+          caption.value,
+        );
+        link.value = guest.href =
+          destination.value === "after" ? urls.after : urls.guest;
+        card.href = urls.preview;
+        document.getElementById("length")!.textContent =
+          "링크 길이 " + link.value.length.toLocaleString() + "자";
+        document.getElementById("line")!.textContent = photo
+          ? caption.value
+          : "";
+        result.hidden = false;
+        status.textContent = "";
+      }
+
+      function resetPhoto() {
+        result.hidden = true;
+        preview.removeAttribute("src");
+        link.value = "";
+        guest.removeAttribute("href");
+        card.removeAttribute("href");
+        document.getElementById("line")!.textContent = "";
+        status.textContent = "";
+      }
+      let revision = 0;
+      file.onchange = qualitySelect.onchange = async () => {
+        const current = ++revision;
+        resetPhoto();
+        const source = file.files?.[0];
+        if (!source) return refresh();
+        status.textContent = "사진 압축 중…";
+        try {
+          const photo = await compress(
+            source,
+            presets[qualitySelect.selectedIndex],
+          );
+          if (current !== revision) return;
+          preview.src = photo;
+          refresh();
+        } catch {
+          if (current === revision) {
+            file.value = "";
+            refresh();
+            status.textContent =
+              "사진을 읽을 수 없어요. JPG 또는 PNG 파일로 다시 선택해 주세요.";
+          }
+        }
+      };
+      caption.oninput = language.onchange = destination.onchange = refresh;
+      refresh();
+      document.getElementById("clear")!.onclick = () => {
+        revision++;
+        qualitySelect.selectedIndex = 0;
+        file.value = caption.value = "";
+        resetPhoto();
+        refresh();
+        file.focus();
+      };
+      document.getElementById("copy")!.onclick = async () => {
+        const value = link.value;
+        try {
+          await navigator.clipboard.writeText(value);
+          if (link.value === value) status.textContent = "링크를 복사했어요.";
+        } catch {
+          if (link.value !== value) return;
+          link.select();
+          status.textContent = "선택된 링크를 직접 복사해 주세요.";
+        }
+      };
+    </script>
+  </body>
+</html>
+<style>
+  main {
+    max-width: 30.6rem;
+    margin: 3rem auto;
+    padding: 0 0.75rem;
+  }
+  h1 {
+    font: 600 2.25rem var(--font-brand);
+    margin: 0;
+  }
+  label {
+    display: block;
+    margin: 1.4rem 0 0.5rem;
+    font-weight: 600;
+  }
+  input,
+  textarea,
+  select {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.45rem;
+    font-size: 1rem;
+  }
+  img:not([src]) {
+    display: none;
+  }
+  img[src] {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4/3;
+    object-fit: fill;
+  }
+  #line {
+    font: italic 400 0.8125rem/1 var(--font-contact);
+    overflow-wrap: anywhere;
+    position: relative;
+    margin-top: -2px;
+    text-align: right;
+    white-space: pre-wrap;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  button,
+  a {
+    color: var(--color-royal-blue);
+    font: 600 1rem var(--font-brand);
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    text-decoration: none;
+  }
+</style>
