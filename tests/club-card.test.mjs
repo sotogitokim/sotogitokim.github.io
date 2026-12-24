@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { cardLinks, readCard } from "../src/shared/club-card.ts";
+
+const origin = "https://example.org";
+const photo = "data:image/webp;base64,+/8=";
+
+test("existing WebP and JPEG links retain their caption and image format", () => {
+  assert.deepEqual(readCard("#club=w-_8=&text=2026.12.24%20%26%20Me"), {
+    photo,
+    caption: "2026.12.24 & Me",
+  });
+  assert.deepEqual(readCard("#club=j-_8=&text="), {
+    photo: "data:image/jpeg;base64,+/8=",
+    caption: "",
+  });
+});
+
+test("the guest language does not change the English card or its data", () => {
+  const caption = "한글 🍩 #1 + 2\n& <3";
+  for (const lang of ["ko", "en"]) {
+    const { guest, preview } = cardLinks(origin, lang, photo, caption);
+    const prefix = lang === "ko" ? "/ko" : "";
+    assert.equal(
+      new URL(guest).pathname,
+      prefix + "/everything-donut/welcome-to-everything-club/",
+    );
+    assert.equal(new URL(preview).pathname, "/everything-donut/club-card/");
+    for (const url of [new URL(guest), new URL(preview)]) {
+      assert.equal(url.search, "");
+      assert.deepEqual(readCard(url.hash), { photo, caption });
+    }
+  }
+});
+
+test("a full-length Korean caption fits with the largest image", () => {
+  const caption = "가".repeat(240);
+  const image = "data:image/webp;base64," + "A".repeat(95976);
+  const { guest } = cardLinks(origin, "ko", image, caption);
+  assert.deepEqual(readCard(new URL(guest).hash), { photo: image, caption });
+});
+
+test("missing fields, unknown formats and oversized inputs are ignored", () => {
+  for (const hash of [
+    "",
+    "#club=w-_8=",
+    "#club=x-_8=&text=",
+    "#club=w*&text=",
+    "#club=w-_8=&text=" + "x".repeat(241),
+    "#club=w" + "A".repeat(96000) + "&text=",
+  ]) {
+    assert.equal(readCard(hash), undefined);
+  }
+});

@@ -9,7 +9,6 @@ import TattooPhoto from "../components/TattooPhoto.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import WelcomeEn from "../content/en/club-welcome.md";
 import WelcomeKo from "../content/ko/club-welcome.md";
-
 import MessageEn from "../content/en/club-welcome-message.md";
 import MessageKo from "../content/ko/club-welcome-message.md";
 
@@ -75,9 +74,11 @@ const Welcome = ko ? WelcomeKo : WelcomeEn;
       </div>
     </article>
   </main>
-  <div class="export" aria-hidden="true" inert>
-    <MembershipCard />
-  </div>
+  <template id="card-template">
+    <div class="export" aria-hidden="true" inert>
+      <MembershipCard />
+    </div>
+  </template>
 </BaseLayout>
 
 <style>

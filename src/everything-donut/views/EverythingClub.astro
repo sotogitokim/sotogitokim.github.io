@@ -8,8 +8,7 @@ import English from "../content/en/everything-club.md";
 import Korean from "../content/ko/everything-club.md";
 import WishesEn from "../content/en/club-wishes.md";
 import WishesKo from "../content/ko/club-wishes.md";
-import RulesEn from "../content/en/everything-club-rules.md?raw";
-import RulesKo from "../content/ko/everything-club-rules.md?raw";
+import { englishRules, koreanRules } from "../content/club-rules";
 import NoticeEn from "../content/en/everything-club-notice.md";
 import NoticeKo from "../content/ko/everything-club-notice.md";
 
@@ -20,10 +19,6 @@ const { lang } = Astro.props;
 const title = "Everything Club";
 const Content = lang === "ko" ? Korean : English;
 const Wishes = lang === "ko" ? WishesKo : WishesEn;
-const readRules = (text: string) =>
-  text.trim().split(/\r?\n/).map(line => line.replace(/^\d+\.\s*/, ""));
-const englishRules = readRules(RulesEn);
-const koreanRules = readRules(RulesKo);
 // Vertical offsets in the 540 × 720 reference photo.
 const ruleOffsets = [197, 326, 396, 460, 526];
 const Notice = lang === "ko" ? NoticeKo : NoticeEn;

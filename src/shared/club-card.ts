@@ -1,7 +1,23 @@
-// Only accept the two raster formats produced by the editor's canvas.
-export const welcomePath = "/everything-donut/welcome-to-everything-club/";
-export const cardPreviewPath = "/everything-donut/club-card/";
+const welcomePath = "/everything-donut/welcome-to-everything-club/";
+const cardPreviewPath = "/everything-donut/club-card/";
 export const maxImageLength = 96000;
+export const maxCaptionLength = 240;
+// A UTF-16 code unit can take up to nine URL characters after percent encoding.
+const maxHashLength = maxImageLength + maxCaptionLength * 9 + 12;
+
+export function cardLinks(
+  origin: string,
+  language: string,
+  photo: string,
+  caption: string,
+) {
+  const prefix = language === "ko" ? "/ko" : "";
+  const hash = cardHash(photo, caption);
+  return {
+    guest: new URL(prefix + welcomePath + hash, origin).href,
+    preview: new URL(cardPreviewPath + hash, origin).href,
+  };
+}
 
 export function cardHash(photo: string, caption: string) {
   const payload = photo.split(",")[1].replaceAll("+", "-").replaceAll("/", "_");
@@ -10,13 +26,13 @@ export function cardHash(photo: string, caption: string) {
 }
 
 export function readCard(hash: string) {
-  if (hash.length > maxImageLength + 2400 || !hash.startsWith("#club=")) return;
+  if (hash.length > maxHashLength || !hash.startsWith("#club=")) return;
   const params = new URLSearchParams(hash.slice(1));
   const data = params.get("club") ?? "";
   const caption = params.get("text");
   if (
     caption === null ||
-    caption.length > 240 ||
+    caption.length > maxCaptionLength ||
     data.length > maxImageLength ||
     !/^[wj][A-Za-z0-9_-]+={0,2}$/.test(data)
   )

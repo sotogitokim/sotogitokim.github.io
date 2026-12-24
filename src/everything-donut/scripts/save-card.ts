@@ -1,4 +1,25 @@
-import { renderCard } from "./render-card";
+import { displayPhoto } from "./tattoo-photo";
+
+async function createPng() {
+  const { renderCard } = await import("./render-card");
+  const template =
+    document.querySelector<HTMLTemplateElement>("#card-template");
+  if (!template) {
+    return renderCard(document.querySelector<HTMLElement>(".membership-card")!);
+  }
+
+  // Welcome only needs the extra card, images and fonts during export.
+  const host = document.importNode(template.content, true).firstElementChild!;
+  document.body.append(host);
+  try {
+    displayPhoto(host.querySelector<HTMLElement>(".tattoo-card")!);
+    return await renderCard(
+      host.querySelector<HTMLElement>(".membership-card")!,
+    );
+  } finally {
+    host.remove();
+  }
+}
 
 async function save(button: HTMLButtonElement) {
   const status = button.nextElementSibling!;
@@ -9,9 +30,7 @@ async function save(button: HTMLButtonElement) {
   text.textContent = "Preparing PNG…";
   status.textContent = "";
   try {
-    const blob = await renderCard(
-      document.querySelector<HTMLElement>(".membership-card")!,
-    );
+    const blob = await createPng();
     const link = document.createElement("a");
     link.download = "everything-club.png";
     link.href = URL.createObjectURL(blob);

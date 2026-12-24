@@ -1,15 +1,10 @@
 ---
 import { Image } from "astro:assets";
-import TattooPhoto from "../components/TattooPhoto.astro";
+import TattooPhoto from "./TattooPhoto.astro";
 import logo from "../assets/images/everything_club_01_trimmed.webp";
 import signature from "../assets/images/everything_club_02_trimmed.webp";
 import donut from "../assets/images/everything_donut_logo_trimmed_64.png";
-import rulesText from "../content/en/everything-club-rules.md?raw";
-
-const rules = rulesText
-  .trim()
-  .split(/\r?\n/)
-  .map((line) => line.replace(/^\d+\.\s*/, "").replace("다정, 多情: ", ""));
+import { cardRules as rules } from "../content/club-rules";
 ---
 
 <div class="membership-card">

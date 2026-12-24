@@ -52,9 +52,12 @@ export async function renderCard(card: HTMLElement) {
   await Promise.all(
     [...images, ...(snow.src ? [snow] : [])].map((img) => img.decode()),
   );
+  // A freshly mounted card starts loading its fonts on the first layout.
+  await new Promise((resolve) => requestAnimationFrame(resolve));
   await document.fonts.ready;
-  await new Promise((resolve) =>
-    requestAnimationFrame(() => requestAnimationFrame(resolve)),
+  frame.parentElement!.style.setProperty(
+    "--photo-width",
+    frame.getBoundingClientRect().width + "px",
   );
   const origin = card.getBoundingClientRect();
   const canvas = document.createElement("canvas");
