@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#000000" />
+    <title>How did you get here?</title>
+  </head>
+  <body>
+    <main>
+      <p>How did you get here?</p>
+      <p lang="ko">여기는 어떻게 알고 들어왔어?</p>
+    </main>
+  </body>
+</html>
+
+<style>
+  /* Subset for the Korean subtitle. Refresh when changing the copy. */
+  @font-face {
+    font-family: "Noto Sans KR";
+    src: url("/fonts/NotoSansKR-subtitle.ttf") format("truetype");
+    font-weight: 500;
+    font-display: swap;
+  }
+  p:lang(en) {
+    font-size: 1.1em;
+  }
+  p:lang(ko) {
+    font-size: 0.9em;
+    font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+    font-weight: 500;
+  }
+  html,
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: black;
+    color: white;
+  }
+  main {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: max(10dvh, env(safe-area-inset-bottom));
+    font:
+      italic 400 clamp(0.8rem, 2dvw, 1.6rem)/1.45 "Helvetica Neue",
+      Helvetica,
+      Arial,
+      sans-serif;
+  }
+  p {
+    margin: 0;
+  }
+  /* Portrait lock: the phone's top edge goes to the viewer's left. */
+  @media (orientation: portrait) and (pointer: coarse) {
+    main {
+      box-sizing: border-box;
+      width: 100dvh;
+      height: 100dvw;
+      padding-bottom: max(10dvw, env(safe-area-inset-left));
+      font-size: clamp(0.8rem, 2dvh, 1.6rem);
+      transform-origin: top left;
+      transform: translateX(100dvw) rotate(90deg);
+    }
+  }
+</style>
