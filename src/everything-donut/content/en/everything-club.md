@@ -24,8 +24,9 @@ My value comes not merely from the point that represents me as an individual, bu
 
 </div>
 
-<div class="club-center">
+<div class="club-closing">
 
-Nothing can overcome love. And I believe that, in the end, those who embody Dajeong survive.
+Nothing can overcome love.\
+And I believe that, in the end, those who embody Dajeong survive.
 
 </div>
