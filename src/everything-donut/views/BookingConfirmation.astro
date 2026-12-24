@@ -1,4 +1,5 @@
 ---
+import "@fontsource/courier-prime/latin-400.css";
 import type { Language } from "../../shared/i18n/languages";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import English from "../content/en/before-appointment.md";
@@ -9,47 +10,160 @@ interface Props {
 const { lang } = Astro.props;
 const ko = lang === "ko";
 const Guide = ko ? Korean : English;
-const title = ko ? "예약 확인서" : "Booking Confirmation";
+const title = "Booking Confirmation";
 ---
 
 <BaseLayout lang={lang} title={title} hideMenu>
   <main>
-    <h1>{title}</h1>
-    <p id="receipt" hidden></p>
+    <h1 lang="en">{title}</h1>
+    <p id="error" hidden>
+      {ko
+        ? "확인서 링크를 읽을 수 없습니다. 받은 링크 전체를 다시 열어 주세요."
+        : "Unable to read this confirmation. Please open the full link you received."}
+    </p>
+    <div id="receipt" hidden>
+      <h2 lang="en">Receipt</h2>
+      <section hidden>
+        <h3>{ko ? "예약 일시" : "Appointment Date & Time"}</h3>
+        <div id="date"></div>
+      </section>
+      <section hidden>
+        <h3>{ko ? "작업 가격" : "Price Breakdown"}</h3>
+        <div id="prices" data-total={ko ? "합계" : "Total"}></div>
+      </section>
+      <section hidden>
+        <h3>{ko ? "예상 작업 시간" : "Estimated Duration"}</h3>
+        <div id="times"></div>
+      </section>
+    </div>
+    <template id="entry">
+      <div class="entry">
+        <span></span>
+        <span></span>
+      </div>
+    </template>
     <h2>{ko ? "작업 전 안내사항" : "Before your appointment"}</h2>
-    <p id="notice" hidden></p>
+    <div id="notice" hidden></div>
     <Guide />
   </main>
 </BaseLayout>
 <script>
-  import { decodeReceipt, receiptFields } from "../../shared/receipt";
-  const receipt = document.getElementById("receipt")!;
+  import { decodeReceipt } from "../../shared/receipt";
+  const date = document.getElementById("date")!;
+  const prices = document.getElementById("prices")!;
+  const times = document.getElementById("times")!;
   const notice = document.getElementById("notice")!;
-  function showText(element: HTMLElement, text: string) {
-    element.replaceChildren();
-    text.split(/\r?\n/).forEach((line, index) => {
-      if (index) element.append(document.createElement("br"));
-      element.append(line);
-    });
-    element.hidden = !text.trim();
+  const template = document.querySelector<HTMLTemplateElement>("#entry")!;
+  function row(
+    parent: HTMLElement,
+    label: string,
+    value: string,
+    kind: "number" | "extra" | "total",
+  ) {
+    const element = template.content.firstElementChild!.cloneNode(
+      true,
+    ) as HTMLElement;
+    element.classList.add(kind);
+    element.children[0].textContent = label;
+    element.children[1].textContent = value;
+    parent.append(element);
   }
-
-  function render() {
-    const params = decodeReceipt(location.hash);
-    if (!params) {
-      showText(
-        receipt,
-        document.documentElement.lang === "ko"
-          ? "확인서 링크를 읽을 수 없습니다. 받은 링크 전체를 다시 열어 주세요."
-          : "Unable to read this confirmation. Please open the full link you received.",
-      );
-      showText(notice, "");
-      return;
+  async function instructions(text: string, markdown: boolean) {
+    const content = document.createElement("div");
+    content.textContent = text;
+    content.style.whiteSpace = "pre-wrap";
+    notice.replaceChildren(content);
+    notice.hidden = !text.trim();
+    if (!markdown || notice.hidden) return;
+    try {
+      const { default: MarkdownIt } = await import("markdown-it");
+      const md = new MarkdownIt({ html: false, breaks: true }).disable("image");
+      const html = md.render(text);
+      content.style.whiteSpace = "";
+      content.innerHTML = html;
+    } catch {
+      // Keep the original instructions readable if the Markdown module fails to load.
     }
-    const values = receiptFields.map((key) => params.get(key)).filter(Boolean);
-    showText(receipt, values.join(" · "));
-    showText(notice, params.get("notice") ?? "");
+  }
+  function render() {
+    const data = decodeReceipt(location.hash);
+    document.getElementById("error")!.hidden = !!data;
+    date.textContent = data?.date.trim() ?? "";
+    prices.replaceChildren();
+    times.replaceChildren();
+    data?.tattoos.forEach(({ formula, extras, duration }, i) => {
+      const number = `No. ${i + 1}`;
+      if (formula.trim() || extras.length)
+        row(prices, number, formula, "number");
+      for (const extra of extras)
+        row(prices, extra.operator, extra.formula, "extra");
+      if (duration.trim()) row(times, number, duration, "number");
+    });
+    if (data?.price.trim())
+      row(prices, prices.dataset.total!, data.price, "total");
+    for (const el of [date, prices, times])
+      el.parentElement!.hidden = !el.hasChildNodes();
+    document.getElementById("receipt")!.hidden = !document.querySelector(
+      "#receipt section:not([hidden])",
+    );
+    void instructions(data?.notice ?? "", !!data?.markdown);
   }
   window.addEventListener("hashchange", render);
   render();
 </script>
+<style>
+  h1 {
+    margin-bottom: 1em;
+  }
+  #receipt {
+    margin-bottom: 3.5rem;
+    max-width: 38rem;
+    font-family: Courier, "Courier New", "Courier Prime", var(--font-heading);
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  section {
+    margin-block: 2.5rem;
+    white-space: pre-wrap;
+    line-height: 1.5;
+  }
+  h1,
+  h2 {
+    font-family: var(--font-brand);
+    font-weight: 600;
+  }
+  #date,
+  .entry span:last-child {
+    text-align: right;
+  }
+  section h3 {
+    font: inherit;
+    font-size: 0.9375rem;
+    font-family: var(--font-body);
+    text-transform: uppercase;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    margin: 0 0 1rem;
+  }
+  .entry {
+    display: grid;
+    grid-template-columns: clamp(3.5rem, 11vw, 6rem) minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .number span:first-child {
+    font-family: var(--font-brand);
+    font-weight: 700;
+    font-style: italic;
+  }
+  .entry + .number {
+    margin-top: 1.2rem;
+  }
+  .entry + .total {
+    margin-top: 1rem;
+    border-top: 1px solid;
+    padding-top: 0.65rem;
+  }
+  #notice :global(pre) {
+    white-space: pre-wrap;
+  }
+</style>
