@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cardLinks, readCard } from "../src/shared/club-card.ts";
+import {
+  afterLinkFromWelcome,
+  cardLinks,
+  readCard,
+} from "../src/shared/club-card.ts";
 
 const origin = "https://example.org";
 const photo = "data:image/webp;base64,+/8=";
@@ -19,14 +23,18 @@ test("existing WebP and JPEG links retain their caption and image format", () =>
 test("the guest language does not change the English card or its data", () => {
   const caption = "한글 🍩 #1 + 2\n& <3";
   for (const lang of ["ko", "en"]) {
-    const { guest, preview } = cardLinks(origin, lang, photo, caption);
+    const { guest, preview, after } = cardLinks(origin, lang, photo, caption);
     const prefix = lang === "ko" ? "/ko" : "";
     assert.equal(
       new URL(guest).pathname,
       prefix + "/everything-donut/welcome-to-everything-club/",
     );
+    assert.equal(
+      new URL(after).pathname,
+      prefix + "/everything-donut/after-linkhub/",
+    );
     assert.equal(new URL(preview).pathname, "/everything-donut/club-card/");
-    for (const url of [new URL(guest), new URL(preview)]) {
+    for (const url of [new URL(guest), new URL(preview), new URL(after)]) {
       assert.equal(url.search, "");
       assert.deepEqual(readCard(url.hash), { photo, caption });
     }
@@ -50,5 +58,41 @@ test("missing fields, unknown formats and oversized inputs are ignored", () => {
     "#club=w" + "A".repeat(96000) + "&text=",
   ]) {
     assert.equal(readCard(hash), undefined);
+  }
+});
+
+test("a pasted Welcome link keeps each customer's language, photo and caption", () => {
+  for (const lang of ["en", "ko"]) {
+    const { guest, after, preview } = cardLinks(
+      origin,
+      lang,
+      photo,
+      "날짜 + #1 🍩",
+    );
+    assert.equal(afterLinkFromWelcome(guest, origin), after);
+    for (const invalid of [
+      preview,
+      after,
+      guest.split("#")[0] + "#club=broken",
+      guest.replace(origin, "https://other.example"),
+      "bad",
+    ]) {
+      assert.equal(afterLinkFromWelcome(invalid, origin), null);
+    }
+  }
+});
+
+test("photo-free links use the default Welcome and merge without a fragment", () => {
+  for (const language of ["en", "ko"]) {
+    const { guest, after, preview } = cardLinks(
+      origin,
+      language,
+      "",
+      "previous caption",
+    );
+    assert.equal(new URL(guest).hash, "");
+    assert.equal(new URL(preview).hash, "");
+    assert.equal(afterLinkFromWelcome(guest, origin), after);
+    assert.equal(new URL(after).hash, "");
   }
 });

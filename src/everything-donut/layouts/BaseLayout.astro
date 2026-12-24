@@ -8,10 +8,17 @@ import type { Language } from "../../shared/i18n/languages";
 interface Props {
   lang: Language;
   hideMenu?: boolean;
+  hideHeader?: boolean;
   title: string;
   home?: boolean;
 }
-const { lang, title, home = false, hideMenu = false } = Astro.props;
+const {
+  lang,
+  title,
+  hideHeader = false,
+  home = false,
+  hideMenu = false,
+} = Astro.props;
 ---
 
 <!doctype html>
@@ -24,7 +31,9 @@ const { lang, title, home = false, hideMenu = false } = Astro.props;
   </head>
   <body class:list={{ home }}>
     <div>
-      <Header lang={lang} hideMenu={hideMenu} persistent={home} />
+      {!hideHeader && (
+        <Header lang={lang} hideMenu={hideMenu} persistent={home} />
+      )}
       <slot />
     </div>
   </body>

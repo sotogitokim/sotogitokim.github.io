@@ -1,4 +1,5 @@
-const welcomePath = "/everything-donut/welcome-to-everything-club/";
+export const afterPath = "/everything-donut/after-linkhub/";
+export const welcomePath = "/everything-donut/welcome-to-everything-club/";
 const cardPreviewPath = "/everything-donut/club-card/";
 export const maxImageLength = 96000;
 export const maxCaptionLength = 240;
@@ -12,8 +13,9 @@ export function cardLinks(
   caption: string,
 ) {
   const prefix = language === "ko" ? "/ko" : "";
-  const hash = cardHash(photo, caption);
+  const hash = photo ? cardHash(photo, caption) : "";
   return {
+    after: new URL(prefix + afterPath + hash, origin).href,
     guest: new URL(prefix + welcomePath + hash, origin).href,
     preview: new URL(cardPreviewPath + hash, origin).href,
   };
@@ -40,4 +42,26 @@ export function readCard(hash: string) {
   const format = data[0] === "w" ? "webp" : "jpeg";
   const payload = data.slice(1).replaceAll("-", "+").replaceAll("_", "/");
   return { photo: "data:image/" + format + ";base64," + payload, caption };
+}
+
+// Keep the original photo fragment intact without embedding a second URL.
+export function afterLinkFromWelcome(input: string, origin: string) {
+  let url: URL;
+  try {
+    url = new URL(input.trim());
+  } catch {
+    return null;
+  }
+  const prefix = url.pathname.startsWith("/ko/") ? "/ko" : "";
+  if (
+    url.origin !== origin ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.pathname.replace(/\/?$/, "/") !== prefix + welcomePath ||
+    (url.hash && !readCard(url.hash))
+  )
+    return null;
+  url.pathname = prefix + afterPath;
+  return url.href;
 }

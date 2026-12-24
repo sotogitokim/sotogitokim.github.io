@@ -1,0 +1,58 @@
+---
+import "../../../everything-donut/styles/club-flash.css";
+import BaseLayout from "../../../everything-donut/layouts/BaseLayout.astro";
+import { languagePaths } from "../../../shared/i18n/languages";
+import { welcomePath } from "../../../shared/club-card";
+
+export const getStaticPaths = languagePaths;
+const { lang } = Astro.props;
+const prefix = lang === "ko" ? "/ko" : "";
+---
+
+<BaseLayout lang={lang} title="Aftercare & Everything Club" hideHeader>
+  <main lang="en">
+    <a
+      target="_blank"
+      rel="noopener noreferrer"
+      class="bracket"
+      href={prefix + "/everything-donut/aftercare/"}
+    >
+      ↳ [Aftercare]
+    </a>
+    <a
+      target="_blank"
+      rel="noopener noreferrer"
+      class="bracket club-link"
+      id="welcome"
+      href={prefix + welcomePath}
+    >
+      <span aria-hidden="true">↳</span>{" "}
+      <span class="club-label">[Welcome to Everything Club]</span>
+    </a>
+  </main>
+</BaseLayout>
+
+<script>
+  const welcome = document.querySelector<HTMLAnchorElement>("#welcome")!;
+  function updateLink() {
+    welcome.hash = location.hash.startsWith("#club=") ? location.hash : "";
+  }
+  updateLink();
+  window.addEventListener("hashchange", updateLink);
+</script>
+
+<style>
+  .club-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+  }
+  main {
+    display: grid;
+    justify-items: start;
+    gap: 0.5rem;
+    margin-top: 3rem;
+    font: 600 1.125rem var(--font-brand);
+    color: var(--color-royal-blue);
+  }
+</style>
