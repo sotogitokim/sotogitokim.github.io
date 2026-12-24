@@ -1,10 +1,14 @@
 ---
+import "../styles/typography.css";
 import { Image } from "astro:assets";
 import logo from "../assets/images/everything_club_02_trimmed.webp";
 import type { Language } from "../../shared/i18n/languages";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import WelcomeEn from "../content/en/club-welcome.md";
 import WelcomeKo from "../content/ko/club-welcome.md";
+
+import MessageEn from "../content/en/club-welcome-message.md";
+import MessageKo from "../content/ko/club-welcome-message.md";
 
 interface Props {
   lang: Language;
@@ -13,30 +17,89 @@ const { lang } = Astro.props;
 const ko = lang === "ko";
 const title = ko ? "Everything Club 가입 축하" : "Welcome to Everything Club";
 const clubPath = (ko ? "/ko" : "") + "/everything-donut/everything-club/";
+const Message = ko ? MessageKo : MessageEn;
 const Welcome = ko ? WelcomeKo : WelcomeEn;
 ---
 
 <BaseLayout lang={lang} title={title} hideMenu>
   <main data-localized>
     <article>
-      <Image
-        class="club-logo"
-        src={logo}
-        alt="Everything Club"
-        width={960}
-        loading="eager"
-      />
-      <h1 lang="en">
-        <span>Congratulations</span> on becoming a member of Everything Club!
-      </h1>
-      <Welcome />
+      <div class="intro">
+        <div class="logo-slot">
+          <Image
+            class="club-logo"
+            src={logo}
+            alt="Everything Club"
+            width={960}
+            loading="eager"
+          />
+        </div>
+        <div class="intro-copy">
+          <h1 lang="en">
+            <span>Congratulations</span> on becoming a member of{" "}
+            <span class="club-name">Everything Club</span>!
+          </h1>
+          <div class="donut-type">
+            <Welcome />
+          </div>
+        </div>
+      </div>
+      <figure class="tattoo-card">
+        <div class="tattoo-frame"></div>
+        <figcaption hidden></figcaption>
+      </figure>
+      <div class="closing">
+        <div class="logo-slot" aria-hidden="true">
+          <Image
+            class="club-logo"
+            src={logo}
+            alt=""
+            width={960}
+            loading="eager"
+          />
+        </div>
+        <div class="donut-type">
+          <Message />
+          <a class="bracket club-link" href={clubPath} lang="en">
+            <span aria-hidden="true">↳</span>
+            <span class="club-label">[Everything Club]</span>
+          </a>
+        </div>
+      </div>
     </article>
-    <a class="bracket club-link" href={clubPath} lang="en">
-      <span aria-hidden="true">↳</span>
-      <span class="club-label">[Everything Club]</span>
-    </a>
   </main>
 </BaseLayout>
+
+<script>
+  import { readCard } from "../../shared/club-card";
+
+  function displayCard() {
+    const frame = document.querySelector<HTMLElement>(".tattoo-frame")!;
+    const caption = document.querySelector<HTMLElement>(
+      ".tattoo-card figcaption",
+    )!;
+    frame.replaceChildren();
+    caption.hidden = true;
+    caption.textContent = "";
+    const card = readCard(location.hash);
+    if (!card) return;
+    const photo = new Image();
+    photo.alt =
+      document.documentElement.lang === "ko" ? "타투 사진" : "Tattoo photo";
+    photo.onload = () => {
+      if (photo.parentNode !== frame) return;
+      caption.textContent = card.caption;
+      caption.hidden = !card.caption;
+    };
+    photo.onerror = () => photo.remove();
+    frame.append(photo);
+    photo.src = card.photo;
+  }
+
+  displayCard();
+  window.addEventListener("hashchange", displayCard);
+  document.addEventListener("language-changed", displayCard);
+</script>
 
 <style>
   main {
@@ -45,37 +108,167 @@ const Welcome = ko ? WelcomeKo : WelcomeEn;
 
   .club-logo {
     display: block;
-    width: min(100%, 320px);
+    width: min(100%, 360px);
     height: auto;
     margin-top: 3rem;
   }
 
   h1 {
-    margin-bottom: 2rem;
+    margin-bottom: 1.25rem;
     font: italic 600 clamp(1.25rem, 2.4vw, 1.625rem)/1.2 var(--font-brand);
     text-wrap: balance;
   }
 
+  article :global(.club-name) {
+    color: var(--color-contact-pink);
+  }
+
+  article :global(.brand-name) {
+    font-size: inherit;
+  }
+
+  article :global(p) {
+    margin-block: 0.75rem;
+  }
+
+  .tattoo-card {
+    width: 24.8rem;
+    margin: 1rem 0;
+  }
+
+  figcaption {
+    position: relative;
+    margin: -2px 0 0;
+    text-align: right;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: italic 400 0.8125rem/1 var(--font-contact);
+  }
+
+  .tattoo-frame {
+    aspect-ratio: 4 / 3;
+    background: #777;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .tattoo-frame :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+  }
+
+  .tattoo-frame:empty::before {
+    content: "";
+    position: absolute;
+    inset: -96px;
+    background: url("../assets/images/tv-static.svg") repeat;
+  }
+
+  .tattoo-frame:empty::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(transparent 0 2px, #0003 2px 3px);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tattoo-frame:empty::before {
+      animation: static-noise 0.55s steps(1) infinite;
+    }
+  }
+
+  @keyframes static-noise {
+    0% {
+      transform: translate(-42px, 21px);
+    }
+    14% {
+      transform: translate(65px, -53px);
+    }
+    28% {
+      transform: translate(-75px, 49px);
+    }
+    42% {
+      transform: translate(39px, 71px);
+    }
+    56% {
+      transform: translate(-9px, -62px);
+    }
+    70% {
+      transform: translate(82px, 13px);
+    }
+    84% {
+      transform: translate(-61px, -37px);
+    }
+  }
+
+  .closing .logo-slot {
+    display: none;
+  }
+
   @media (max-width: 48rem) {
-    main {
-      --logo-length: calc(min(100svh - 3rem, 210vw) * 0.9);
+    article :global(p) {
+      text-align: justify;
+      hyphens: auto;
+      margin-right: 8px;
+    }
+
+    .tattoo-card {
+      width: min(85%, 30.6rem);
+      margin-inline: auto;
+    }
+
+    .intro,
+    .closing {
+      display: grid;
+      grid-template-columns: min(32%, 8rem) minmax(0, 1fr);
+      gap: 0.75rem;
+    }
+
+    .closing :global(p:first-child) {
+      margin-top: 0;
+    }
+
+    .intro {
+      margin-top: 1.5rem;
+    }
+
+    .intro-copy :global(p:last-child) {
+      margin-bottom: 0;
+    }
+
+    .intro-copy :global(p:nth-of-type(2)),
+    .intro-copy :global(p:nth-of-type(3)) {
+      margin-inline-start: -1.5rem;
+    }
+
+    /* Split the 960px wordmark at x=540, between Everything and Club. */
+    .intro .logo-slot,
+    .closing .logo-slot {
+      display: block;
       position: relative;
-      display: flow-root;
-      margin-top: 2rem;
-      min-height: var(--logo-length);
-      padding-left: calc(var(--logo-length) * 188 / 960 + 0.75rem);
+      container-type: size;
       overflow: clip;
-      margin-right: -4px;
-      padding-right: 4px;
     }
 
     .club-logo {
       position: absolute;
-      inset: 0 auto auto 0;
-      width: var(--logo-length);
+      left: 50%;
+      top: 0;
+      width: calc(100cqh * 960 / 540);
+      height: 100cqw;
       margin: 0;
       transform-origin: top left;
-      transform: rotate(90deg) translateY(-100%);
+      transform: rotate(90deg) translateY(-50%);
+    }
+
+    .closing .club-logo {
+      height: 120cqw;
+      left: 40%;
+      width: calc(100cqh * 960 / 420);
+      top: 100%;
+      transform: rotate(90deg) translate(-100%, -50%);
     }
 
     h1 {
@@ -85,15 +278,9 @@ const Welcome = ko ? WelcomeKo : WelcomeEn;
       font-size: min(5.25vw, 1.3125rem);
     }
 
-    h1 span {
+    h1 span:first-child {
       display: block;
       font-size: min(8.4vw, 3.15rem);
-    }
-
-    article :global(p:nth-of-type(2)),
-    article :global(p:nth-of-type(3)) {
-      /* Short screens place these lines beside the widest logo strokes. */
-      margin-inline: clamp(-1.5rem, 5rem - 13svh, -0.75rem) -4px;
     }
   }
 
