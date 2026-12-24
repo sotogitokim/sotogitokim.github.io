@@ -1,0 +1,162 @@
+---
+interface Props {
+  compact?: boolean;
+}
+const { compact = false } = Astro.props;
+---
+
+<figure class:list={["tattoo-card", { compact }]}>
+  <div class="tattoo-frame"></div>
+  <figcaption
+    hidden
+    data-sample={compact ? "2026.12.24 · Pyeongtaek" : undefined}
+  ></figcaption>
+</figure>
+
+<script>
+  import { readCard } from "../../shared/club-card";
+
+  function displayPhoto(figure: HTMLElement) {
+    const frame = figure.querySelector<HTMLElement>(".tattoo-frame")!;
+    const caption = figure.querySelector<HTMLElement>("figcaption")!;
+    frame.replaceChildren();
+    caption.textContent = caption.dataset.sample ?? "";
+    caption.hidden = !caption.textContent;
+    const card = readCard(location.hash);
+    if (!card) return;
+    const photo = new Image();
+    photo.alt =
+      document.documentElement.lang === "ko" ? "타투 사진" : "Tattoo photo";
+    photo.onload = () => {
+      if (photo.parentNode !== frame) return;
+      caption.textContent = card.caption;
+      caption.hidden = !card.caption;
+    };
+    photo.onerror = () => photo.remove();
+    frame.append(photo);
+    photo.src = card.photo;
+  }
+
+  function displayCard() {
+    document
+      .querySelectorAll<HTMLElement>(".tattoo-card")
+      .forEach(displayPhoto);
+  }
+
+  const compactFrame = document.querySelector(".compact .tattoo-frame");
+  if (compactFrame) {
+    // Keep the caption aligned without changing the space reserved for the photo.
+    new ResizeObserver(([entry]) => {
+      compactFrame.parentElement!.style.setProperty(
+        "--photo-width",
+        entry.contentRect.width + "px",
+      );
+    }).observe(compactFrame);
+  }
+
+  displayCard();
+  window.addEventListener("hashchange", displayCard);
+  document.addEventListener("language-changed", displayCard);
+</script>
+
+<style>
+  .tattoo-card {
+    width: 24.8rem;
+    margin: 1rem 0;
+  }
+
+  figcaption {
+    position: relative;
+    margin: -2px 0 0;
+    text-align: right;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: italic 400 0.8125rem/1 var(--font-contact);
+  }
+
+  .tattoo-frame {
+    aspect-ratio: 4 / 3;
+    background: #777;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .tattoo-frame :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+  }
+
+  .tattoo-frame:empty::before {
+    content: "";
+    position: absolute;
+    inset: -96px;
+    background: url("../assets/images/tv-static.svg") repeat;
+  }
+
+  .tattoo-frame:empty::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(transparent 0 2px, #0003 2px 3px);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tattoo-frame:empty::before {
+      animation: static-noise 0.55s steps(1) infinite;
+    }
+  }
+
+  @keyframes static-noise {
+    0% {
+      transform: translate(-42px, 21px);
+    }
+    14% {
+      transform: translate(65px, -53px);
+    }
+    28% {
+      transform: translate(-75px, 49px);
+    }
+    42% {
+      transform: translate(39px, 71px);
+    }
+    56% {
+      transform: translate(-9px, -62px);
+    }
+    70% {
+      transform: translate(82px, 13px);
+    }
+    84% {
+      transform: translate(-61px, -37px);
+    }
+  }
+
+  @media (max-width: 48rem) {
+    .tattoo-card {
+      width: min(85%, 30.6rem);
+      margin-inline: auto;
+    }
+  }
+
+  .tattoo-card.compact {
+    width: 100%;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    justify-items: center;
+    margin: 0;
+  }
+
+  .compact .tattoo-frame {
+    height: 100%;
+    min-width: 0;
+  }
+
+  .compact figcaption {
+    max-width: 88%;
+    transform: translateX(max(0px, calc((var(--photo-width, 0px) - 100%) / 2)));
+    font-size: 2.7cqw;
+    white-space: normal;
+  }
+</style>

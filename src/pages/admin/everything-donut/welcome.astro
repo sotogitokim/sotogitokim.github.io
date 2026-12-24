@@ -42,8 +42,11 @@ import "../../../everything-donut/styles/brand-font.css";
         <img id="preview" alt="압축한 타투 사진" />
         <div id="line"></div>
         <p class="actions">
-          <a target="_blank" rel="noopener noreferrer">
+          <a id="guest" target="_blank" rel="noopener noreferrer">
             ↳ [손님 화면 보기]
+          </a>
+          <a id="card" target="_blank" rel="noopener noreferrer">
+            ↳ [가입 카드 미리보기]
           </a>
           <button id="copy" type="button">
             [링크 복사]
@@ -60,6 +63,7 @@ import "../../../everything-donut/styles/brand-font.css";
     <script>
       import {
         cardHash,
+        cardPreviewPath,
         welcomePath,
         maxImageLength,
       } from "../../../shared/club-card";
@@ -109,12 +113,16 @@ import "../../../everything-donut/styles/brand-font.css";
         }
       }
 
+      const guest = result.querySelector<HTMLAnchorElement>("#guest")!;
+      const card = result.querySelector<HTMLAnchorElement>("#card")!;
       function refresh() {
         if (!preview.hasAttribute("src")) return;
-        const path = (language.value === "ko" ? "/ko" : "") + welcomePath;
-        const url = new URL(path, location.origin);
+        const prefix = language.value === "ko" ? "/ko" : "";
+        const url = new URL(prefix + welcomePath, location.origin);
         url.hash = cardHash(preview.src, caption.value);
-        link.value = result.querySelector("a")!.href = url.href;
+        link.value = guest.href = url.href;
+        url.pathname = cardPreviewPath;
+        card.href = url.href;
         document.getElementById("length")!.textContent =
           "링크 길이 " + url.href.length.toLocaleString() + "자";
         document.getElementById("line")!.textContent = caption.value;
@@ -126,7 +134,8 @@ import "../../../everything-donut/styles/brand-font.css";
         result.hidden = true;
         preview.removeAttribute("src");
         link.value = "";
-        result.querySelector("a")!.removeAttribute("href");
+        guest.removeAttribute("href");
+        card.removeAttribute("href");
         document.getElementById("line")!.textContent = "";
         status.textContent = "";
       }

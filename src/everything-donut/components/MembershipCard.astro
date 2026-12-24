@@ -1,0 +1,131 @@
+---
+import { Image } from "astro:assets";
+import TattooPhoto from "../components/TattooPhoto.astro";
+import logo from "../assets/images/everything_club_01_trimmed.webp";
+import signature from "../assets/images/everything_club_02_trimmed.webp";
+import donut from "../assets/images/everything_donut_logo_trimmed_64.png";
+import rulesText from "../content/en/everything-club-rules.md?raw";
+
+const rules = rulesText
+  .trim()
+  .split(/\r?\n/)
+  .map((line) => line.replace(/^\d+\.\s*/, "").replace("다정, 多情: ", ""));
+---
+
+<div class="membership-card">
+  <Image
+    class="logo"
+    style={{ "--ratio": logo.width / logo.height }}
+    src={logo}
+    alt="Everything Club"
+    loading="eager"
+  />
+  <h1 lang="en">
+    Congratulations on becoming a member of <em>Everything Club</em>!
+  </h1>
+  <TattooPhoto compact />
+  <section>
+    <h2>Everything Club Rules</h2>
+    <ol>
+      {rules.map((rule, index) => (
+        <li>
+          <span aria-hidden="true">{index + 1}.</span>
+          {rule}
+          {index === rules.length - 1 && (
+            <span class="credit">
+              from Everything Donut
+              <Image src={donut} alt="" loading="eager" />
+            </span>
+          )}
+        </li>
+      ))}
+    </ol>
+  </section>
+  <Image
+    class="signature"
+    style={{ "--ratio": signature.width / signature.height }}
+    src={signature}
+    alt=""
+    loading="eager"
+  />
+</div>
+<style>
+  .membership-card {
+    container-type: inline-size;
+    width: 100%;
+    --title-gap: 0.65cqw;
+    aspect-ratio: 3 / 4;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 1%;
+    font-family: var(--font-brand);
+  }
+  .membership-card > img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: calc(var(--ratio) / 0.89);
+  }
+  .logo {
+    margin-top: 1cqw;
+  }
+  .signature {
+    margin-bottom: 1cqw;
+  }
+  h1 {
+    /* Remove transparent space under the lettering and the grid gap. */
+    margin: calc(var(--title-gap) - 4.45cqw - 1.3333cqw) 0 0;
+    font: italic 600 4.55cqw/1.15 var(--font-brand);
+    white-space: nowrap;
+    text-align: center;
+  }
+  em {
+    color: var(--color-contact-pink);
+  }
+  section {
+    width: 98%;
+  }
+  h2 {
+    padding-left: 1cqw;
+    margin: 0 0 var(--title-gap);
+    font: italic 600 4.4cqw/1.1 var(--font-brand);
+  }
+  ol {
+    margin: 0;
+    padding-left: calc(1.45em + 3cqw);
+    color: black;
+    font: 400 2.85cqw/1.2 var(--font-body);
+    word-break: keep-all;
+  }
+
+  li + li {
+    margin-top: 0.45cqw;
+  }
+  li {
+    list-style: none;
+    position: relative;
+  }
+  li > span[aria-hidden] {
+    color: var(--color-royal-blue);
+    position: absolute;
+    left: -1.45em;
+  }
+  li:last-child {
+    display: flex;
+    justify-content: space-between;
+    padding-right: 1cqw;
+  }
+  .credit {
+    color: var(--color-royal-blue);
+    font: 600 2.45cqw/1.2 var(--font-brand);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+  }
+  .credit img {
+    height: 1em;
+    width: auto;
+  }
+</style>

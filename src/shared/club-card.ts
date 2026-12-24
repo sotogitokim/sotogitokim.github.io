@@ -1,5 +1,6 @@
 // Only accept the two raster formats produced by the editor's canvas.
 export const welcomePath = "/everything-donut/welcome-to-everything-club/";
+export const cardPreviewPath = "/everything-donut/club-card/";
 export const maxImageLength = 96000;
 
 export function cardHash(photo: string, caption: string) {
