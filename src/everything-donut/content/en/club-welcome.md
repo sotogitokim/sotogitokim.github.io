@@ -1,5 +1,3 @@
-**Congratulations on becoming a member of Everything Club!**
-
 Everything Club is a symbolic club for everyone who’s gotten a tattoo at Everything Donut.
 
 There’s no sign-up process, no membership fee, and no mandatory activities. We don’t collect any personal information to register members, and you’re under no obligation to participate.

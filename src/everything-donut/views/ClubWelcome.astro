@@ -1,4 +1,6 @@
 ---
+import { Image } from "astro:assets";
+import logo from "../assets/images/everything_club_02_trimmed.webp";
 import type { Language } from "../../shared/i18n/languages";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import WelcomeEn from "../content/en/club-welcome.md";
@@ -16,7 +18,140 @@ const Welcome = ko ? WelcomeKo : WelcomeEn;
 
 <BaseLayout lang={lang} title={title} hideMenu>
   <main data-localized>
-    <Welcome />
-    <a href={clubPath}>Everything Club</a>
+    <article>
+      <Image
+        class="club-logo"
+        src={logo}
+        alt="Everything Club"
+        width={960}
+        loading="eager"
+      />
+      <h1 lang="en">
+        <span>Congratulations</span> on becoming a member of Everything Club!
+      </h1>
+      <Welcome />
+    </article>
+    <a class="bracket club-link" href={clubPath} lang="en">
+      <span aria-hidden="true">↳</span>
+      <span class="club-label">[Everything Club]</span>
+    </a>
   </main>
 </BaseLayout>
+
+<style>
+  main {
+    font: 600 1rem/1.5 var(--font-brand);
+  }
+
+  .club-logo {
+    display: block;
+    width: min(100%, 320px);
+    height: auto;
+    margin-top: 3rem;
+  }
+
+  h1 {
+    margin-bottom: 2rem;
+    font: italic 600 clamp(1.25rem, 2.4vw, 1.625rem)/1.2 var(--font-brand);
+    text-wrap: balance;
+  }
+
+  @media (max-width: 48rem) {
+    main {
+      --logo-length: calc(min(100svh - 3rem, 210vw) * 0.9);
+      position: relative;
+      display: flow-root;
+      margin-top: 2rem;
+      min-height: var(--logo-length);
+      padding-left: calc(var(--logo-length) * 188 / 960 + 0.75rem);
+      overflow: clip;
+      margin-right: -4px;
+      padding-right: 4px;
+    }
+
+    .club-logo {
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: var(--logo-length);
+      margin: 0;
+      transform-origin: top left;
+      transform: rotate(90deg) translateY(-100%);
+    }
+
+    h1 {
+      margin-top: 0;
+      margin-right: 8px;
+      text-align: right;
+      font-size: min(5.25vw, 1.3125rem);
+    }
+
+    h1 span {
+      display: block;
+      font-size: min(8.4vw, 3.15rem);
+    }
+
+    article :global(p:nth-of-type(2)),
+    article :global(p:nth-of-type(3)) {
+      /* Short screens place these lines beside the widest logo strokes. */
+      margin-inline: clamp(-1.5rem, 5rem - 13svh, -0.75rem) -4px;
+    }
+  }
+
+  .club-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    color: black;
+  }
+
+  .club-label {
+    line-height: 1;
+    color: var(--color-royal-blue);
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .club-link:not(:focus-visible) .club-label {
+      animation: flash-fill 0.8s steps(1, end) infinite;
+    }
+  }
+
+  @keyframes flash-fill {
+    0%,
+    16.667%,
+    33.333%,
+    50%,
+    66.667%,
+    83.333% {
+      color: var(--color-royal-blue);
+    }
+
+    0% {
+      background-color: #00ffff;
+    }
+    16.667% {
+      background-color: #ff39ee;
+    }
+    33.333% {
+      background-color: #ffff00;
+    }
+    50% {
+      background-color: #39ff14;
+    }
+    66.667% {
+      background-color: #ff9100;
+    }
+    83.333% {
+      background-color: #00ffad;
+    }
+
+    12%,
+    28.667%,
+    45.333%,
+    62%,
+    78.667%,
+    95.333% {
+      color: white;
+      background-color: white;
+    }
+  }
+</style>
