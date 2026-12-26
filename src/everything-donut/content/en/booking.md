@@ -9,7 +9,7 @@
 - Studio location: ~~~~~
 - If you arrive more than 30 minutes late, your appointment will be treated as a no-show and your deposit will not be refunded.
 - To reschedule or cancel, please message me on Instagram at least three days before your appointment.
-- Before booking, please make sure you’re well enough to get a tattoo. If you’re unsure, speak to a healthcare professional first.
+- Please make sure you’re well enough to get a tattoo. If you’re unsure, speak to a healthcare professional first.
 
 ### Reference images
 
