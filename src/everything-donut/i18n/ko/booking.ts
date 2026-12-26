@@ -20,7 +20,6 @@ export const labels = {
   approx: "약",
   sizeHint: "예: 5.5",
   birthHint: "예: 19891213",
-  dateHint: "예: 19891213",
   ranks: ["1순위", "2순위", "3순위"],
   check: "예약 전 안내사항을 확인해 주세요.",
   birthError: "생년월일을 다시 입력해 주세요.",

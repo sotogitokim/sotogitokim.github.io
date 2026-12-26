@@ -18,7 +18,7 @@ function localDate() {
     now.getFullYear(),
     String(now.getMonth() + 1).padStart(2, "0"),
     String(now.getDate()).padStart(2, "0"),
-  ].join("");
+  ].join("-");
 }
 
 function validDate(value: string) {
@@ -77,7 +77,7 @@ function update() {
   const name = read("name"),
     birth = read("birth");
   let missing = !name || !birth;
-  if (birth && (!validDate(birth) || birth > today))
+  if (birth && (!validDate(birth) || birth > today.replaceAll("-", "")))
     problems.push(t.birthError);
   const lines = [
     "[Everything Donut — " + t.title + "]",
@@ -103,8 +103,10 @@ function update() {
   }
   lines.push("", t.dates);
   form.querySelectorAll<HTMLInputElement>("[data-date]").forEach((input, i) => {
-    const value = input.value;
-    if (value && (!validDate(value) || value < today))
+    input.min = today;
+    // Keep the existing YYYYMMDD format in the copied message.
+    const value = input.value.replaceAll("-", "");
+    if (!input.validity.valid || (value && !validDate(value)))
       problems.push(t.ranks[i] + (lang === "ko" ? " " : ": ") + t.dateError);
     lines.push(t.ranks[i] + ": " + (value || t.none));
   });

@@ -86,23 +86,13 @@ const questions = ["health", "experience"] as const;
         </fieldset>
       ))}
       <h3>
-        <span data-label="dates">{t.dates}</span> (
-        <span data-label="format">{t.format}</span>)
+        <span data-label="dates">{t.dates}</span>
       </h3>
       {[1, 2, 3].map((n) => (
         <p class="date-choice">
           <label>
             <span data-rank={n - 1}>{t.ranks[n - 1]}</span>{" "}
-            <input
-              type="text"
-              inputmode="numeric"
-              pattern="[0-9]{8}"
-              maxlength="8"
-              data-date
-              data-hint="dateHint"
-              placeholder={t.dateHint}
-              name={"date" + n}
-            />
+            <input type="date" data-date name={"date" + n} />
           </label>
         </p>
       ))}

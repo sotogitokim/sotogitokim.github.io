@@ -41,7 +41,6 @@ export const labels: typeof Korean.labels = {
   approx: "Approx.",
   sizeHint: "e.g. 5.5",
   birthHint: "e.g. 19891213",
-  dateHint: "e.g. 19891213",
   ranks: ["First choice", "Second choice", "Third choice"],
   check: "Please confirm that you’ve read the information above.",
   birthError: "Please re-enter your date of birth.",
