@@ -27,6 +27,22 @@ import "../../../everything-donut/styles/brand-font.css";
           <option>{label}</option>
         ))}
       </select>
+      <label for="limit">최대 URL 길이 (자)</label>
+      <input
+        id="limit"
+        type="number"
+        min="1"
+        max="100000"
+        value="1000"
+        required
+      />
+      <label for="color">사진 색상</label>
+      <select id="color">
+        <option value="auto">자동 (컬러 우선)</option>
+        <option value="color">컬러</option>
+        <option value="gray">흑백</option>
+        <option value="pixel">흑백 픽셀</option>
+      </select>
       <label for="caption">사진 아래 문구 (선택)</label>
       <textarea
         id="caption"
@@ -77,7 +93,12 @@ import "../../../everything-donut/styles/brand-font.css";
     </main>
     <script>
       import { compress, presets } from "../../../admin/club-photo";
-      import { afterPath, cardLinks } from "../../../shared/club-card";
+      import { displaySource, pixelPrefix } from "../../../shared/club-pixels";
+      import {
+        afterPath,
+        cardLinks,
+        photoBudget,
+      } from "../../../shared/club-card";
       const file = document.querySelector<HTMLInputElement>("#file")!;
       const caption = document.querySelector<HTMLTextAreaElement>("#caption")!;
       const language = document.querySelector<HTMLSelectElement>("#language")!;
@@ -92,28 +113,91 @@ import "../../../everything-donut/styles/brand-font.css";
       const destination =
         document.querySelector<HTMLSelectElement>("#destination")!;
       const common = document.querySelector<HTMLAnchorElement>("#common")!;
+      const limit = document.querySelector<HTMLInputElement>("#limit")!;
+      const color = document.querySelector<HTMLSelectElement>("#color")!;
+      let controller = new AbortController();
+      let timer = 0;
       function refresh() {
+        controller.abort();
+        controller = new AbortController();
+        const { signal } = controller;
+        clearTimeout(timer);
+        resetPhoto();
         common.href = (language.value === "ko" ? "/ko" : "") + afterPath;
-        const photo = preview.getAttribute("src") ?? "";
-        caption.disabled = !photo;
-        qualitySelect.disabled = !file.files?.length;
-        if (!photo && file.files?.length) return;
-        const urls = cardLinks(
+        const source = file.files?.[0];
+        caption.disabled = color.disabled = !source;
+        qualitySelect.disabled = !source || color.value === "pixel";
+        if (!limit.validity.valid) {
+          status.textContent =
+            "최대 URL 길이는 1~100,000 사이의 정수로 입력해 주세요.";
+          return;
+        }
+        const max = limit.valueAsNumber;
+        const warning =
+          "최대 URL 길이에 맞출 수 없습니다. 문구를 줄이거나 최대 길이를 늘려 주세요.";
+        function show(photo: string) {
+          const urls = cardLinks(
+            location.origin,
+            language.value,
+            photo,
+            caption.value,
+          );
+          if (Object.values(urls).some((url) => url.length > max)) {
+            status.textContent = warning;
+            return;
+          }
+          if (photo) preview.src = displaySource(photo);
+          link.value = guest.href =
+            destination.value === "after" ? urls.after : urls.guest;
+          card.href = urls.preview;
+          document.getElementById("length")!.textContent =
+            "링크 길이 " +
+            link.value.length +
+            " / " +
+            max +
+            "자" +
+            (photo.startsWith(pixelPrefix) ? " · 흑백 픽셀" : "");
+          document.getElementById("line")!.textContent = photo
+            ? caption.value
+            : "";
+          result.hidden = false;
+          status.textContent = "";
+        }
+        if (!source) return show("");
+        const budget = photoBudget(
           location.origin,
           language.value,
-          photo,
           caption.value,
+          max,
         );
-        link.value = guest.href =
-          destination.value === "after" ? urls.after : urls.guest;
-        card.href = urls.preview;
-        document.getElementById("length")!.textContent =
-          "링크 길이 " + link.value.length.toLocaleString() + "자";
-        document.getElementById("line")!.textContent = photo
-          ? caption.value
-          : "";
-        result.hidden = false;
-        status.textContent = "";
+        if (budget <= 0) {
+          status.textContent = warning;
+          return;
+        }
+        status.textContent = "사진 압축 중…";
+        timer = window.setTimeout(async () => {
+          try {
+            const photo = await compress(
+              source,
+              presets[qualitySelect.selectedIndex],
+              budget,
+              color.value,
+              signal,
+            );
+            if (signal.aborted) return;
+            if (photo) show(photo);
+            else
+              status.textContent =
+                warning +
+                (color.value === "color"
+                  ? " 자동 색상도 사용할 수 있습니다."
+                  : "");
+          } catch {
+            if (!signal.aborted)
+              status.textContent =
+                "사진을 읽을 수 없습니다. JPG 또는 PNG 파일로 다시 선택해 주세요.";
+          }
+        }, 220);
       }
 
       function resetPhoto() {
@@ -125,34 +209,16 @@ import "../../../everything-donut/styles/brand-font.css";
         document.getElementById("line")!.textContent = "";
         status.textContent = "";
       }
-      let revision = 0;
-      file.onchange = qualitySelect.onchange = async () => {
-        const current = ++revision;
-        resetPhoto();
-        const source = file.files?.[0];
-        if (!source) return refresh();
-        status.textContent = "사진 압축 중…";
-        try {
-          const photo = await compress(
-            source,
-            presets[qualitySelect.selectedIndex],
-          );
-          if (current !== revision) return;
-          preview.src = photo;
-          refresh();
-        } catch {
-          if (current === revision) {
-            file.value = "";
-            refresh();
-            status.textContent =
-              "사진을 읽을 수 없어요. JPG 또는 PNG 파일로 다시 선택해 주세요.";
-          }
-        }
-      };
+      file.onchange =
+        qualitySelect.onchange =
+        color.onchange =
+        limit.oninput =
+          refresh;
       caption.oninput = language.onchange = destination.onchange = refresh;
       refresh();
       document.getElementById("clear")!.onclick = () => {
-        revision++;
+        color.selectedIndex = 0;
+        limit.value = "1000";
         qualitySelect.selectedIndex = 0;
         file.value = caption.value = "";
         resetPhoto();

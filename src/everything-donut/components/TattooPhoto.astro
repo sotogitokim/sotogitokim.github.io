@@ -40,7 +40,7 @@ const { compact = false } = Astro.props;
 
 <style>
   .tattoo-card {
-    width: 24.8rem;
+    width: calc(24.8rem / 1.5);
     margin: 1rem 0;
   }
 
@@ -113,7 +113,7 @@ const { compact = false } = Astro.props;
 
   @media (max-width: 48rem) {
     .tattoo-card {
-      width: min(85%, 30.6rem);
+      width: calc(min(85%, 30.6rem) / 1.5);
       margin-inline: auto;
     }
   }

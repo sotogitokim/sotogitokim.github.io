@@ -1,3 +1,4 @@
+import { displaySource } from "../../shared/club-pixels";
 import { readCard } from "../../shared/club-card";
 
 export function displayPhoto(figure: HTMLElement) {
@@ -18,5 +19,5 @@ export function displayPhoto(figure: HTMLElement) {
   };
   photo.onerror = () => photo.remove();
   frame.append(photo);
-  photo.src = card.photo;
+  photo.src = displaySource(card.photo);
 }

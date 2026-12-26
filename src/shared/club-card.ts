@@ -1,3 +1,4 @@
+import { pixelPrefix, pixelWidth } from "./club-pixels.ts";
 export const afterPath = "/everything-donut/after-linkhub/";
 export const welcomePath = "/everything-donut/welcome-to-everything-club/";
 const cardPreviewPath = "/everything-donut/club-card/";
@@ -21,14 +22,70 @@ export function cardLinks(
   };
 }
 
+function compact(value: string) {
+  return value.replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+}
+function restore(value: string) {
+  return value
+    .replaceAll("-", "+")
+    .replaceAll("_", "/")
+    .padEnd(Math.ceil(value.length / 4) * 4, "=");
+}
+
 export function cardHash(photo: string, caption: string) {
-  const payload = photo.split(",")[1].replaceAll("+", "-").replaceAll("/", "_");
-  const format = photo.startsWith("data:image/webp;") ? "w" : "j";
-  return "#club=" + format + payload + "&text=" + encodeURIComponent(caption);
+  const format = photo.startsWith(pixelPrefix)
+    ? "p"
+    : photo.startsWith("data:image/webp;")
+      ? "w"
+      : "j";
+  const text = compact(
+    btoa(String.fromCharCode(...new TextEncoder().encode(caption))),
+  );
+  return "#club=" + format + compact(photo.split(",")[1]) + "." + text + "x";
+}
+
+export function photoBudget(
+  origin: string,
+  language: string,
+  caption: string,
+  limit: number,
+) {
+  const urls = cardLinks(origin, language, "data:image/webp;base64,", caption);
+  return Math.min(
+    maxImageLength - 1,
+    limit - Math.max(urls.guest.length, urls.after.length, urls.preview.length),
+  );
 }
 
 export function readCard(hash: string) {
   if (hash.length > maxHashLength || !hash.startsWith("#club=")) return;
+  if (hash.includes("&text=")) return readLegacyCard(hash);
+  const match = /^#club=([wjp])([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]*)x$/.exec(hash);
+  if (!match) return;
+  const [, format, data, text] = match;
+  if (
+    data.length >= maxImageLength ||
+    data.length % 4 === 1 ||
+    text.length > maxCaptionLength * 4
+  )
+    return;
+  if (format === "p" && !pixelWidth(data)) return;
+  try {
+    const caption = new TextDecoder("utf-8", { fatal: true }).decode(
+      Uint8Array.from(atob(restore(text)), (c) => c.charCodeAt(0)),
+    );
+    if (caption.length > maxCaptionLength) return;
+    const prefix =
+      format === "p"
+        ? pixelPrefix
+        : "data:image/" + (format === "w" ? "webp" : "jpeg") + ";base64,";
+    return { photo: prefix + restore(data), caption };
+  } catch {
+    return;
+  }
+}
+
+function readLegacyCard(hash: string) {
   const params = new URLSearchParams(hash.slice(1));
   const data = params.get("club") ?? "";
   const caption = params.get("text");

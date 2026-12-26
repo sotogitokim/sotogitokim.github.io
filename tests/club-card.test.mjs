@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   afterLinkFromWelcome,
   cardLinks,
+  photoBudget,
   readCard,
 } from "../src/shared/club-card.ts";
 
@@ -95,4 +96,34 @@ test("photo-free links use the default Welcome and merge without a fragment", ()
     assert.equal(afterLinkFromWelcome(guest, origin), after);
     assert.equal(new URL(after).hash, "");
   }
+});
+
+test("the full URL budget covers both destinations and the card preview", () => {
+  const caption = "평택 🍩 + #1";
+  for (const lang of ["en", "ko"]) {
+    const budget = photoBudget(origin, lang, caption, 1000);
+    const image =
+      "data:image/webp;base64," +
+      btoa("a".repeat(Math.floor((budget * 3) / 4)));
+    const urls = cardLinks(origin, lang, image, caption);
+    const longest = Math.max(...Object.values(urls).map((url) => url.length));
+    assert.ok(longest >= 999 && longest <= 1000);
+    assert.equal(afterLinkFromWelcome(urls.guest, origin), urls.after);
+  }
+});
+
+test("pixel thumbnails round-trip and invalid dimensions are rejected", async () => {
+  const { packPixels, pixelWidths } =
+    await import("../src/shared/club-pixels.ts");
+  for (const width of pixelWidths) {
+    const image = packPixels(
+      new Uint8ClampedArray(width * width * 3).fill(255),
+    );
+    const { guest } = cardLinks(origin, "ko", image, "서울");
+    assert.deepEqual(readCard(new URL(guest).hash), {
+      photo: image,
+      caption: "서울",
+    });
+  }
+  assert.equal(readCard("#club=pAAAA.x"), undefined);
 });
