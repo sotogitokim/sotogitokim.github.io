@@ -1,3 +1,4 @@
+import { localDate, setupDates } from "./booking-calendar";
 import { booking } from "../i18n/booking";
 let lang =
   document.documentElement.lang === "ko" ? ("ko" as const) : ("en" as const);
@@ -50,14 +51,7 @@ function showWarnings(messages: Map<Field, string>) {
   }
 }
 
-function localDate() {
-  const now = new Date();
-  return [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0"),
-  ].join("-");
-}
+setupDates(form);
 
 function validDate(value: string) {
   if (!/^[0-9]{8}$/.test(value) || value.startsWith("0000")) return false;
@@ -137,6 +131,11 @@ function update() {
   const notices = new Map<Field, string>();
   form.querySelectorAll<HTMLInputElement>("[data-date]").forEach((input, i) => {
     input.min = today;
+    if (input.value && input.value < today) input.value = "";
+    if (input.type === "hidden") {
+      input.previousElementSibling!.querySelector("span")!.textContent =
+        input.value.replaceAll("-", "/") || "YYYY/MM/DD";
+    }
     const value = input.value.replaceAll("-", "");
     if (value && dates.has(value)) hasDuplicate = true;
     if (value) dates.add(value);

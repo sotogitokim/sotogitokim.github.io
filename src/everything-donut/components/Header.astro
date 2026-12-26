@@ -29,11 +29,21 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
   {!hideMenu && (
     <>
       {!persistent && (
-        <button type="button" class="bracket" lang="en" popovertarget="site-menu">
+        <button
+          type="button"
+          class="bracket"
+          lang="en"
+          popovertarget="site-menu"
+        >
           [Menu]
         </button>
       )}
-      <nav id="site-menu" popover={persistent ? undefined : "auto"} lang="en" aria-label="Menu">
+      <nav
+        id="site-menu"
+        popover={persistent ? undefined : "auto"}
+        lang="en"
+        aria-label="Menu"
+      >
         <ul>
           {pages.map(({ label, path }) => (
             <li>
@@ -114,6 +124,7 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
 
   .navigation > button {
     margin-inline-end: auto;
+    font-size: 1.2rem;
   }
 
   nav {
@@ -122,33 +133,36 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
     margin: auto 0;
     border: 0;
     padding: 0;
-    --radius: min(100vw, clamp(20rem, 50dvh - 2.75rem, 31rem));
+    --base-radius: clamp(20rem, 50dvh - 2.75rem, 31rem);
+    --arc: calc(1.5 * min(100vw, var(--base-radius)));
+    --radius: min(100vw, var(--arc));
     width: var(--radius);
-    height: min(100dvh - 5.5rem, 2 * var(--radius));
+    height: min(100dvh - 5.5rem, 2 * var(--arc));
     color: inherit;
     background: transparent;
-    font-size: clamp(0.9375rem, var(--radius) / 21.5, 1.375rem);
+    font-size: clamp(1.0625rem, var(--radius) / 18, 1.75rem);
     pointer-events: none;
+    overflow: visible;
   }
 
   nav:not([popover]) {
     z-index: 1;
-    height: min(100dvh, 2 * var(--radius));
+    height: min(100dvh, 2 * var(--arc));
   }
 
   /* Fade both edges of the arc without blurring the links. */
   nav::before {
     content: "";
     position: absolute;
-    inset: 0;
+    inset: calc((100% - 100dvh) / 2) 0;
     background: rgb(255 255 255 / 55%);
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
     mask-image: radial-gradient(
-      circle var(--radius) at left center,
-      transparent 26%,
-      #000 35%,
-      #000 91%,
+      circle var(--arc) at calc(var(--radius) - var(--arc)) center,
+      transparent calc(100% - 0.83 * var(--radius)),
+      #000 calc(100% - 0.74 * var(--radius)),
+      #000 calc(100% - 0.09 * var(--radius)),
       transparent 100%
     );
   }
@@ -172,24 +186,24 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
     display: flex;
     align-items: center;
     gap: 0.35em;
-    padding-left: 38%;
+    padding-inline: 29% 5%;
   }
 
   li:nth-child(3),
   li:nth-last-child(3) {
-    padding-left: 36%;
+    padding-left: 27%;
   }
   li:nth-child(2),
   li:nth-last-child(2) {
-    padding-left: 32%;
+    padding-left: 24%;
   }
   li:first-child,
   li:last-child {
-    padding-left: 24%;
+    padding-left: 18%;
   }
 
   li.contact {
-    font-size: clamp(0.875rem, var(--radius) / 23, 1.25rem);
+    font-size: clamp(0.875rem, min(100vw, var(--base-radius)) / 23, 1.25rem);
     color: var(--color-contact-pink);
     line-height: 1.1;
   }
@@ -233,6 +247,13 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
   }
 
   @media (max-height: 480px) {
+    nav {
+      font-size: 1.0625rem;
+      overflow-y: auto;
+    }
+    nav::before {
+      inset: 0;
+    }
     li {
       padding-left: 34%;
     }
