@@ -165,7 +165,7 @@ form.querySelector("#add")!.addEventListener("click", () => {
   translate(row);
   list.append(row);
   update();
-  row.querySelector("select")!.focus();
+  row.querySelector("legend")!.focus();
 });
 const sizeGuide = document.querySelector<HTMLDialogElement>("#size-guide")!;
 list.addEventListener("click", (event) => {
@@ -182,7 +182,7 @@ list.addEventListener("click", (event) => {
   const neighbor = row.nextElementSibling ?? row.previousElementSibling;
   row.remove();
   update();
-  neighbor?.querySelector("select")?.focus();
+  neighbor?.querySelector("legend")?.focus();
 });
 copy.addEventListener("click", async () => {
   update();

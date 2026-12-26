@@ -8,7 +8,7 @@ const { labels: t, choices } = booking[Astro.props.lang];
 ---
 
 <fieldset data-tattoo>
-  <legend>
+  <legend tabindex="-1">
     <span data-label="tattoo">{t.tattoo}</span> <span data-number>1</span>
   </legend>
   {["D", "O", "N", "T"].map((letter) => (
