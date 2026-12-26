@@ -168,6 +168,12 @@ form.querySelector("#add")!.addEventListener("click", () => {
   row.querySelector("legend")!.focus();
 });
 const sizeGuide = document.querySelector<HTMLDialogElement>("#size-guide")!;
+sizeGuide.addEventListener("click", (event) => {
+  if (event.target !== sizeGuide) return;
+  const { left, right, top, bottom } = sizeGuide.getBoundingClientRect();
+  const { clientX: x, clientY: y } = event;
+  if (x < left || x > right || y < top || y > bottom) sizeGuide.close();
+});
 list.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
   if (event.target.closest(".size-help")) {
