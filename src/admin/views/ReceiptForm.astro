@@ -85,6 +85,20 @@ import "../../everything-donut/styles/brand-font.css";
             placeholder="**강조** 또는 - 목록 등 Markdown 사용 가능"
           ></textarea>
         </label>
+        <label for="limit">URL 최대 길이 (자)</label>
+        <input
+          id="limit"
+          type="number"
+          min="1"
+          step="1"
+          value="1000"
+          required
+        />
+        <output id="length" for="limit"></output>
+        <small>
+          링크를 가진 사람은 예약 내용을 볼 수 있습니다. 입력한 문구가 주소에
+          그대로 표시될 수 있습니다.
+        </small>
         <button type="submit">[Create Link]</button>
       </form>
       <div id="result" hidden>
@@ -189,6 +203,18 @@ import "../../everything-donut/styles/brand-font.css";
   #add-tattoo {
     display: block;
     margin: 0.5rem 0 0 auto;
+  }
+  output,
+  small {
+    display: block;
+    margin-top: 0.5rem;
+  }
+  output[data-error],
+  button[type="submit"]:disabled {
+    color: var(--color-notice-red);
+  }
+  button[type="submit"]:disabled {
+    cursor: not-allowed;
   }
   [type="submit"] {
     margin-top: 1rem;

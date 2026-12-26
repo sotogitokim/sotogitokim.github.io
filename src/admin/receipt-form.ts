@@ -9,10 +9,27 @@ const link = result.querySelector("a")!;
 const field = result.querySelector("input")!;
 const feedback = result.querySelector("span")!;
 
-function invalidate() {
+const limit = form.querySelector<HTMLInputElement>("#limit")!;
+const lengthLabel = form.querySelector<HTMLOutputElement>("#length")!;
+const create = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
+
+function refresh() {
   result.hidden = true;
   link.removeAttribute("href");
   field.value = feedback.textContent = "";
+  const url = receiptUrl();
+  const max = limit.valueAsNumber;
+  const valid = limit.validity.valid;
+  const excess = url.length - max;
+  create.disabled = !valid || excess > 0;
+  lengthLabel.toggleAttribute("data-error", create.disabled);
+  lengthLabel.textContent = valid
+    ? `현재 URL ${url.length} / ${max}자` +
+      (excess > 0
+        ? ` · ${excess}자 초과. 안내문이나 견적을 줄이거나 최대 길이를 늘려 주세요.`
+        : "")
+    : "최대 길이를 1 이상의 정수로 입력해 주세요.";
+  return url;
 }
 
 function renumber() {
@@ -23,16 +40,17 @@ function renumber() {
   });
 }
 
-form.addEventListener("input", invalidate);
+form.addEventListener("input", refresh);
+window.addEventListener("pageshow", refresh);
 form.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
   const button = event.target.closest('button[type="button"]');
   if (!button) return;
-  invalidate();
   if (button.id === "add-tattoo") {
     const quote = blank.cloneNode(true) as HTMLFieldSetElement;
     list.append(quote);
     renumber();
+    refresh();
     quote.querySelector("textarea")!.focus();
     return;
   }
@@ -55,6 +73,7 @@ form.addEventListener("click", (event) => {
     renumber();
     next?.querySelector("textarea")?.focus();
   }
+  refresh();
 });
 
 function readQuote(group: HTMLFieldSetElement): Quote {
@@ -71,23 +90,39 @@ function readQuote(group: HTMLFieldSetElement): Quote {
   };
 }
 
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
+function receiptUrl() {
   const data = new FormData(form);
   const url = new URL(confirmationPath("en"), location.origin);
-  url.hash = encodeReceipt({
+  const fragment = encodeReceipt({
     date: String(data.get("date") ?? ""),
     price: String(data.get("price") ?? ""),
     notice: String(data.get("notice") ?? ""),
     tattoos: Array.from(list.querySelectorAll("fieldset"), readQuote),
   });
-  field.value = link.href = url.href;
+  return url.href + "#" + fragment;
+}
+
+refresh();
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const url = refresh();
+  if (create.disabled) return;
+  field.value = link.href = url;
   result.hidden = false;
   feedback.textContent = "";
 });
 
 result.querySelector("button")!.addEventListener("click", async () => {
   const url = field.value;
+  if (
+    !url ||
+    url !== receiptUrl() ||
+    !limit.validity.valid ||
+    url.length > limit.valueAsNumber
+  ) {
+    refresh();
+    return;
+  }
   try {
     await navigator.clipboard.writeText(url);
     if (field.value === url) feedback.textContent = "복사 완료";
