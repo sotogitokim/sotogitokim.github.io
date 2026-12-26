@@ -44,7 +44,7 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
                   href={prefix + path}
                   aria-current={current === prefix + path ? "page" : undefined}
                 >
-                  [{label}]
+                  [<span>{label}</span>]
                 </a>
               ) : (
                 <button class="bracket" type="button" disabled>
@@ -127,7 +127,7 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
     height: min(100dvh - 5.5rem, 2 * var(--radius));
     color: inherit;
     background: transparent;
-    font-size: clamp(0.875rem, var(--radius) / 23, 1.25rem);
+    font-size: clamp(0.9375rem, var(--radius) / 21.5, 1.375rem);
     pointer-events: none;
   }
 
@@ -189,6 +189,7 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
   }
 
   li.contact {
+    font-size: clamp(0.875rem, var(--radius) / 23, 1.25rem);
     color: var(--color-contact-pink);
     line-height: 1.1;
   }
@@ -208,7 +209,7 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
     pointer-events: auto;
   }
 
-  nav a[data-path="/everything-donut/booking/"] {
+  nav a[data-path="/everything-donut/booking/"] > span {
     font-family: var(--font-display);
     font-weight: 400;
   }
