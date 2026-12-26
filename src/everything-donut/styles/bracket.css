@@ -10,7 +10,7 @@
 }
 
 .navigation form .bracket:disabled,
-#booking .bracket:not(:disabled):active,
+:is(#booking, #date-calendar) .bracket:not(:disabled):active,
 .bracket[aria-current="page"],
 .navigation:has(:popover-open) > button {
   opacity: 1;
@@ -22,7 +22,7 @@
 }
 
 .navigation form .bracket:disabled::before,
-#booking .bracket:not(:disabled):active::before,
+:is(#booking, #date-calendar) .bracket:not(:disabled):active::before,
 .bracket[aria-current="page"]::before,
 .navigation:has(:popover-open) > button::before {
   content: "";
