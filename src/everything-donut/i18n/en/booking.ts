@@ -30,7 +30,7 @@ export const labels: typeof Korean.labels = {
   tattoos: "Tattoo details",
   add: "+ Add another tattoo",
   remove: "Remove this tattoo",
-  send: "Send the copied form and your reference images via Instagram DM.",
+  send: "Send the copied form and your reference images via Instagram DM or email.",
   skip: "Not selected",
   where: "e.g. inner left arm",
   sizeHelp: "How to measure your tattoo",

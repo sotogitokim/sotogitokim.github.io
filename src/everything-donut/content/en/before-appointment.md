@@ -14,6 +14,6 @@
 
 <!-- -->
 
-- To reschedule or cancel, please contact me at least 3 days before your appointment.
+- To reschedule or cancel, please let me know at least three days before your appointment.
 - Please arrive on time. If you expect to be late, let me know as soon as possible.
 - If you arrive more than 30 minutes late, your appointment will be treated as a no-show and your deposit will not be refunded.

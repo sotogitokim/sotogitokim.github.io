@@ -9,7 +9,7 @@ export const labels = {
   tattoos: "타투 정보",
   add: "+ 타투 추가하기",
   remove: "이 타투 삭제",
-  send: "복사한 양식과 참고 이미지를 인스타그램 DM으로 보내 주세요.",
+  send: "복사한 양식과 참고 이미지를 인스타그램 DM 혹은 이메일로 보내 주세요.",
   skip: "선택 안 함",
   where: "예: 왼쪽 팔 안쪽",
   sizeHelp: "작업 크기 재는 법",

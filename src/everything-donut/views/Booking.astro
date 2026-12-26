@@ -7,7 +7,7 @@ import English from "../content/en/booking.md";
 import Korean from "../content/ko/booking.md";
 import type { Language } from "../../shared/i18n/languages";
 import TattooFields from "../components/TattooFields.astro";
-import { instagram } from "../contact";
+import { instagram, email } from "../contact";
 import { booking } from "../i18n/booking";
 interface Props {
   lang: Language;
@@ -156,15 +156,11 @@ const questions = ["health", "experience"] as const;
       <p role="status" id="feedback"></p>
       <p>
         <span data-label="send">{t.send}</span>
-        <br />
-        <a
-          class="instagram"
-          href={instagram.href}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span aria-hidden="true">↳</span> [{instagram.label}]
-        </a>
+        {[instagram, email].map(({ href, label }) => (
+          <a class="contact-link" href={href} target="_blank" rel="noopener noreferrer">
+            <span aria-hidden="true">↳</span> [{label}]
+          </a>
+        ))}
       </p>
     </form>
     <dialog
@@ -310,15 +306,16 @@ const questions = ["health", "experience"] as const;
     font: 600 1rem var(--font-brand);
   }
 
-  .instagram {
-    display: inline-block;
+  .contact-link {
+    display: block;
+    width: fit-content;
     margin-top: 0.4rem;
     color: var(--color-royal-blue);
     font: 600 1rem var(--font-brand);
     text-decoration: none;
   }
 
-  .instagram span {
+  .contact-link span {
     color: black;
     font-family: sans-serif;
   }

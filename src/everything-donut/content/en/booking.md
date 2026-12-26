@@ -1,6 +1,6 @@
 ## How to book
 
-1. Read the notes below and fill out the form. Copy your answers and send them to me via Instagram DM along with your reference images.
+1. Read the notes below and fill out the form. Copy your answers and send them to me via Instagram DM or email along with your reference images.
 2. We’ll discuss the design and price, then agree on a date and time.
 3. I’ll confirm your appointment once I receive your deposit of KRW 50,000.
 
@@ -8,7 +8,7 @@
 
 - Studio location: ~~~~~
 - If you arrive more than 30 minutes late, your appointment will be treated as a no-show and your deposit will not be refunded.
-- To reschedule or cancel, please message me on Instagram at least three days before your appointment.
+- To reschedule or cancel, please let me know at least three days before your appointment.
 - Please make sure you’re well enough to get a tattoo. If you’re unsure, speak to a healthcare professional first.
 
 ### Reference images
