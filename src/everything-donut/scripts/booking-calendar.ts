@@ -90,6 +90,10 @@ function render() {
     label.textContent = name;
     days.append(label);
   }
+  const choices = Array.from(
+    active.form!.querySelectorAll<HTMLInputElement>("[data-date]"),
+    (input) => input.value,
+  );
   const date = new Date(month);
   while (date.getMonth() === month.getMonth()) {
     const value = localDate(date);
@@ -101,7 +105,27 @@ function render() {
       button.classList.add("weekend");
     else if (fixedHolidays.has(value.slice(5)) || additionalHolidays.has(value))
       button.classList.add("day-off");
-    button.disabled = value < today;
+    const ranks = choices.flatMap((choice, i) =>
+      choice === value ? [i + 1] : [],
+    );
+    if (ranks.length && value >= today) {
+      button.classList.add("ranked");
+      const badges = document.createElement("span");
+      badges.className = "date-ranks";
+      for (const rank of ranks) {
+        const badge = document.createElement("span");
+        badge.textContent = String(rank);
+        badges.append(badge);
+      }
+      button.setAttribute(
+        "aria-label",
+        ko
+          ? date.getDate() + "일, " + ranks.join(", ") + "순위"
+          : date.getDate() + ", preference " + ranks.join(", "),
+      );
+      button.append(badges);
+    }
+    button.disabled = value < today || ranks.length > 0;
     button.setAttribute("aria-pressed", String(value === active.value));
     button.onclick = () => choose(value);
     days.append(button);
@@ -132,11 +156,8 @@ next.onclick = () => {
 clear.onclick = () => choose("");
 
 export function setupDates(form: HTMLFormElement) {
-  if (
-    !matchMedia("(pointer: coarse), (max-width: 48rem)").matches ||
-    !calendar.showModal
-  )
-    return;
+  // Native date inputs cannot disable individual dates taken by other ranks.
+  if (!calendar.showModal) return;
   for (const input of form.querySelectorAll<HTMLInputElement>("[data-date]")) {
     const trigger = input.previousElementSibling as HTMLButtonElement;
     input.type = "hidden";

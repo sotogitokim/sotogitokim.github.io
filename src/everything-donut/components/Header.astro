@@ -92,7 +92,40 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
 </Wrapper>
 
 <script>
-  const menu = document.querySelector<HTMLElement>("#site-menu[popover]");
+  const nav = document.querySelector<HTMLElement>("#site-menu");
+  if (nav) {
+    const mobile = matchMedia("(max-width: 48rem) and (min-height: 481px)");
+    const buttons = nav.querySelectorAll<HTMLElement>("li .bracket");
+    // Change only the mask, so measuring the links cannot trigger a layout loop.
+    function fitArc() {
+      if (!nav || !mobile.matches) {
+        nav?.style.removeProperty("--arc-inset");
+        return;
+      }
+      const box = nav.getBoundingClientRect();
+      if (!box.width) return;
+      const center = box.top + box.height / 2;
+      const radius = box.width;
+      let edge = 0;
+      for (const button of buttons) {
+        const rect = button.getBoundingClientRect();
+        const dy = Math.max(center - rect.top, rect.bottom - center);
+        // Allow for the circle curving inward above and below its midpoint.
+        const bend = radius - Math.sqrt(Math.max(0, radius ** 2 - dy ** 2));
+        edge = Math.max(edge, rect.right - box.left + bend);
+      }
+      nav.style.setProperty(
+        "--arc-inset",
+        Math.max(0, box.width - edge - 32) + "px",
+      );
+    }
+    const observer = new ResizeObserver(fitArc);
+    observer.observe(nav);
+    buttons.forEach((button) => observer.observe(button));
+    mobile.addEventListener("change", fitArc);
+    nav.addEventListener("toggle", fitArc);
+  }
+  const menu = nav?.hasAttribute("popover") ? nav : null;
   if (menu) {
     menu
       .querySelector('[aria-current="page"]')
@@ -160,12 +193,13 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
     background: rgb(255 255 255 / 55%);
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
+    --outer: calc(var(--arc) - var(--arc-inset, 0px));
     mask-image: radial-gradient(
       circle var(--arc) at calc(var(--radius) - var(--arc)) center,
       transparent calc(100% - 0.83 * var(--radius)),
       #000 calc(100% - 0.74 * var(--radius)),
-      #000 calc(100% - 0.09 * var(--radius)),
-      transparent 100%
+      #000 calc(var(--outer) - var(--fade, calc(0.09 * var(--radius)))),
+      transparent var(--outer)
     );
   }
 
@@ -246,6 +280,12 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
     transform: translate(calc(-50% - 2px), -49%);
     filter: drop-shadow(0 0 1px white) drop-shadow(0 0 2px white);
     pointer-events: none;
+  }
+
+  @media (max-width: 48rem) and (min-height: 481px) {
+    nav {
+      --fade: 20px;
+    }
   }
 
   @media (max-height: 480px) {

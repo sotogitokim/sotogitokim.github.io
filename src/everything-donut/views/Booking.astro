@@ -501,8 +501,8 @@ const questions = ["health", "experience"] as const;
     color: #707075;
   }
   #date-calendar .calendar-days :global(.weekend),
-  .calendar-days :global(span:first-child),
-  .calendar-days :global(span:nth-child(7)) {
+  .calendar-days > :global(span:first-child),
+  .calendar-days > :global(span:nth-child(7)) {
     color: var(--color-royal-blue);
   }
   #date-calendar :global(button:disabled),
@@ -510,9 +510,25 @@ const questions = ["health", "experience"] as const;
     color: #c4c4c8;
     opacity: 1;
   }
-  #date-calendar .calendar-days :global(button[aria-pressed="true"]) {
-    color: white;
-    background: var(--color-royal-blue);
+  #date-calendar .calendar-days :global(button.ranked) {
+    position: relative;
+    color: #707075;
+  }
+  .calendar-days :global(.date-ranks) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+  }
+  .calendar-days :global(.date-ranks > span) {
+    display: grid;
+    place-items: center;
+    width: min(0.875rem, 3.8vw);
+    aspect-ratio: 1;
+    background: #ffeb00;
+    border-radius: 50%;
+    color: black;
+    font: 600 0.625rem/1 sans-serif;
   }
   #duplicate-date:not([hidden]) {
     display: block;
