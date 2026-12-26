@@ -1,5 +1,11 @@
 export const labels = {
   heading: "Booking",
+  totalLengthWarning: "양식 전체 글자 수가 {n}자를 초과했습니다.",
+  dmWarning:
+    "입력 사항이 많아 <디자인 설명 및 요청사항>과 <기타 요청사항>을 제외하고 복사했습니다. <디자인 설명 및 요청사항>과 <기타 요청사항>은 따로 보내 주세요.",
+  splitMessage: "메시지를 추가로 나눠 보내 주세요.",
+  duplicateDate: "희망 예약 날짜가 중복되었습니다.",
+  lengthWarning: "최대 {n}자까지 입력할 수 있습니다.",
   privacy:
     "* 표시는 필수입니다. 입력한 내용은 사이트에 저장되거나 전송되지 않습니다.",
   noScript: "양식을 작성하고 복사하려면 JavaScript를 켜 주세요.",
@@ -21,10 +27,8 @@ export const labels = {
   sizeHint: "예: 5.5",
   birthHint: "예: 19891213",
   ranks: ["1순위", "2순위", "3순위"],
-  check: "예약 전 안내사항을 확인해 주세요.",
-  birthError: "생년월일을 다시 입력해 주세요.",
-  dateError: "희망 예약 날짜를 다시 입력해 주세요.",
-  sizeError: "작업 크기를 다시 입력해 주세요.",
+  check: "예약 전 안내사항 확인 후 체크해 주세요.",
+  birthError: "생년월일이 올바르지 않습니다.",
   name: "이름",
   birth: "생년월일",
   health: "현재 타투를 받는 데 건강상 문제가 있으십니까?",
@@ -44,7 +48,7 @@ export const labels = {
   copy: "예약 양식 복사하기",
   copied: "복사했습니다.",
   fallback:
-    "자동 복사가 되지 않았습니다. 미리보기 내용을 길게 눌러 직접 복사해 주세요.",
+    "복사에 실패했습니다. 미리보기 내용을 길게 눌러 직접 복사해 주세요.",
 };
 export const choices = {
   health: { yes: "있음", no: "없음" },

@@ -2,6 +2,12 @@ import type * as Korean from "../ko/booking";
 
 export const labels: typeof Korean.labels = {
   heading: "Booking",
+  totalLengthWarning: "The form exceeds {n} characters.",
+  dmWarning:
+    "The form was too long, so it was copied without <Design description and requests> and <Other requests>. Please send both separately.",
+  splitMessage: "Please send the rest in a separate message.",
+  duplicateDate: "Some preferred dates are the same.",
+  lengthWarning: "You can enter up to {n} characters.",
   title: "Booking form",
   name: "Name",
   birth: "Date of birth",
@@ -20,8 +26,7 @@ export const labels: typeof Korean.labels = {
   preview: "Preview my booking form",
   copy: "Copy booking form",
   copied: "Copied.",
-  fallback:
-    "Couldn’t copy automatically. Select and copy the text in the preview.",
+  fallback: "Copy failed. Select and copy the text in the preview.",
   privacy: "* Required. This site does not store or send your answers.",
   noScript: "Please enable JavaScript to fill out and copy the form.",
   customer: "Your details",
@@ -42,10 +47,8 @@ export const labels: typeof Korean.labels = {
   sizeHint: "e.g. 5.5",
   birthHint: "e.g. 19891213",
   ranks: ["First choice", "Second choice", "Third choice"],
-  check: "Please confirm that you’ve read the information above.",
+  check: "Please read the information above and check the box.",
   birthError: "Please re-enter your date of birth.",
-  dateError: "Please re-enter your preferred appointment date.",
-  sizeError: "Please re-enter the tattoo size.",
 };
 export const choices: typeof Korean.choices = {
   health: { yes: "Yes", no: "No" },

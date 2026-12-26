@@ -41,7 +41,12 @@ const { labels: t, choices } = booking[Astro.props.lang];
   <p class="with-unknown">
     <label>
       <span data-label="placement">{t.placement}</span>{" "}
-      <input name="placement" data-hint="where" placeholder={t.where} />
+      <input
+        name="placement"
+        maxlength="30"
+        data-hint="where"
+        placeholder={t.where}
+      />
     </label>
     <label>
       <input type="checkbox" name="placementUnknown" />{" "}
@@ -73,6 +78,7 @@ const { labels: t, choices } = booking[Astro.props.lang];
           inputmode="decimal"
           size="7"
           name="size"
+          maxlength="8"
           data-hint="sizeHint"
           placeholder={t.sizeHint}
         />{" "}
@@ -134,7 +140,7 @@ const { labels: t, choices } = booking[Astro.props.lang];
       grid-template-columns: minmax(0, 1fr) auto;
     }
 
-    .with-unknown > label:last-child {
+    .with-unknown > label:last-of-type {
       margin-right: 0;
       white-space: nowrap;
     }

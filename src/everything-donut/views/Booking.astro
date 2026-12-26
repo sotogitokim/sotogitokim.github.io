@@ -41,7 +41,7 @@ const questions = ["health", "experience"] as const;
           <span data-label="name">{t.name}</span>{" "}
           <span class="required">*</span>
           <br />
-          <input name="name" required />
+          <input name="name" maxlength="30" required />
         </label>
       </p>
       <p>
@@ -80,7 +80,11 @@ const questions = ["health", "experience"] as const;
               <br />
               <span data-label="detail">{t.detail}</span>
               <br />
-              <textarea name={key + "Detail"} disabled></textarea>
+              <textarea
+                name={key + "Detail"}
+                maxlength="80"
+                disabled
+              ></textarea>
             </label>
           )}
         </fieldset>
@@ -92,17 +96,22 @@ const questions = ["health", "experience"] as const;
         <p class="date-choice">
           <label>
             <span data-rank={n - 1}>{t.ranks[n - 1]}</span>{" "}
-            <input type="date" data-date name={"date" + n} />
+            <input
+              type="date"
+              data-date
+              name={"date" + n}
+              aria-describedby="duplicate-date"
+            />
           </label>
+          {n === 3 && (
+            <span id="duplicate-date" role="status" hidden>
+              <span class="warning" data-label="duplicateDate">
+                {t.duplicateDate}
+              </span>
+            </span>
+          )}
         </p>
       ))}
-      <p>
-        <label>
-          <span data-label="notes">{t.notes}</span>
-          <br />
-          <textarea name="notes" rows="3"></textarea>
-        </label>
-      </p>
       <h3>
         <span data-label="tattoos">{t.tattoos}</span>
       </h3>
@@ -114,6 +123,13 @@ const questions = ["health", "experience"] as const;
           [<span data-label="add">{t.add}</span>]
         </button>
       </div>
+      <p>
+        <label>
+          <span data-label="notes">{t.notes}</span>
+          <br />
+          <textarea name="notes" rows="3"></textarea>
+        </label>
+      </p>
       <hr />
       <p class="confirmation">
         <label>
@@ -133,21 +149,24 @@ const questions = ["health", "experience"] as const;
           rows="16"
         ></textarea>
       </details>
-      <p id="errors"></p>
-      <button
-        class="bracket"
-        type="button"
-        id="copy"
-        disabled
-        aria-describedby="errors"
-      >
+      <button class="bracket" type="button" id="copy" aria-disabled="true">
         [<span data-label="copy">{t.copy}</span>]
       </button>
+      <div role="status">
+        <span class="warning" id="dm-warning" data-label="dmWarning" hidden>
+          {t.dmWarning}
+        </span>
+      </div>
       <p role="status" id="feedback"></p>
       <p>
         <span data-label="send">{t.send}</span>
         {[instagram, email].map(({ href, label }) => (
-          <a class="contact-link" href={href} target="_blank" rel="noopener noreferrer">
+          <a
+            class="contact-link"
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <span aria-hidden="true">↳</span> [{label}]
           </a>
         ))}
@@ -161,7 +180,11 @@ const questions = ["health", "experience"] as const;
       <form method="dialog">
         <button class="close-guide" type="submit" autofocus>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20">
-            <path d="M3 3 17 17M17 3 3 17" stroke="currentColor" stroke-width="2" />
+            <path
+              d="M3 3 17 17M17 3 3 17"
+              stroke="currentColor"
+              stroke-width="2"
+            />
           </svg>
           <span class="sr-only" data-label="close">
             {t.close}
@@ -337,12 +360,13 @@ const questions = ["health", "experience"] as const;
 
   #copy {
     display: block;
+    margin-top: 1.75rem;
     margin-inline: auto;
     color: black;
     -webkit-text-fill-color: currentColor;
   }
 
-  #copy:disabled {
+  #copy[aria-disabled="true"] {
     opacity: 1;
     cursor: not-allowed;
     transform: translateY(1px);
@@ -352,21 +376,30 @@ const questions = ["health", "experience"] as const;
   }
 
   [data-label="privacy"],
-  [data-label="send"] {
+  [data-label="send"],
+  form :global(.warning) {
     font-family: Courier, "Courier New", "Courier Prime", var(--font-heading);
   }
 
   [data-label="privacy"],
   [data-label="send"],
   .required,
-  #errors {
+  form :global(.warning) {
     font-size: 0.8125rem;
     color: var(--color-notice-red);
   }
 
-  #errors {
+  form :global(.warning) {
+    background: #ffff00;
     text-decoration: underline;
     text-underline-offset: 0.18em;
+  }
+
+  form :global(.field-warning:not([hidden])) {
+    display: block;
+    margin-top: 0.25rem;
+    flex-basis: 100%;
+    grid-column: 1 / -1;
   }
 
   form > h3 {
@@ -377,6 +410,11 @@ const questions = ["health", "experience"] as const;
   form :global(p),
   form > fieldset {
     margin: 1.75rem 0;
+  }
+
+  #duplicate-date:not([hidden]) {
+    display: block;
+    margin-top: 0.25rem;
   }
 
   .date-choice:has(+ .date-choice) {
