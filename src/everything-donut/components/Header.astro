@@ -94,11 +94,11 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
 <script>
   const nav = document.querySelector<HTMLElement>("#site-menu");
   if (nav) {
-    const mobile = matchMedia("(max-width: 48rem) and (min-height: 481px)");
+    const fitEnabled = matchMedia("(min-height: 481px)");
     const buttons = nav.querySelectorAll<HTMLElement>("li .bracket");
     // Change only the mask, so measuring the links cannot trigger a layout loop.
     function fitArc() {
-      if (!nav || !mobile.matches) {
+      if (!nav || !fitEnabled.matches) {
         nav?.style.removeProperty("--arc-inset");
         return;
       }
@@ -122,7 +122,7 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
     const observer = new ResizeObserver(fitArc);
     observer.observe(nav);
     buttons.forEach((button) => observer.observe(button));
-    mobile.addEventListener("change", fitArc);
+    fitEnabled.addEventListener("change", fitArc);
     nav.addEventListener("toggle", fitArc);
   }
   const menu = nav?.hasAttribute("popover") ? nav : null;
@@ -198,7 +198,7 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
       circle var(--arc) at calc(var(--radius) - var(--arc)) center,
       transparent calc(100% - 0.83 * var(--radius)),
       #000 calc(100% - 0.74 * var(--radius)),
-      #000 calc(var(--outer) - var(--fade, calc(0.09 * var(--radius)))),
+      #000 calc(var(--outer) - 20px),
       transparent var(--outer)
     );
   }
@@ -280,12 +280,6 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
     transform: translate(calc(-50% - 2px), -49%);
     filter: drop-shadow(0 0 1px white) drop-shadow(0 0 2px white);
     pointer-events: none;
-  }
-
-  @media (max-width: 48rem) and (min-height: 481px) {
-    nav {
-      --fade: 20px;
-    }
   }
 
   @media (max-height: 480px) {
