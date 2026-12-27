@@ -1,10 +1,8 @@
-<button type="button" id="admin-logout">
-  [로그아웃]
-</button>
+<a href="/everything-donut/admin/login/" id="admin-logout">로그아웃</a>
 <script>
   import { auth, isAdmin, logout } from "./auth";
   const main = document.querySelector<HTMLElement>("[data-admin]")!;
-  const button = document.querySelector<HTMLButtonElement>("#admin-logout")!;
+  const button = document.querySelector<HTMLAnchorElement>("#admin-logout")!;
   function login() {
     main.hidden = true;
     location.replace(
@@ -21,7 +19,8 @@
     if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED")
       setTimeout(check, 0);
   });
-  button.onclick = async () => {
+  button.onclick = async (event) => {
+    event.preventDefault();
     try {
       await logout();
       login();

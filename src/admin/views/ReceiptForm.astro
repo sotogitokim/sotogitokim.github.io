@@ -1,8 +1,6 @@
 ---
 import AdminGate from "../AdminGate.astro";
-import "../../shared/styles/fonts.css";
-import "../../shared/styles/colors.css";
-import "../../everything-donut/styles/brand-font.css";
+import "../admin.css";
 ---
 
 <!doctype html>
@@ -21,7 +19,7 @@ import "../../everything-donut/styles/brand-font.css";
       <form id="receipt" autocomplete="off" method="dialog">
         <label>
           Appointment Date &amp; Time
-          <textarea
+          <textarea cols="40"
             name="date"
             rows="1"
             placeholder="2026.12.24 · 14:00"
@@ -33,7 +31,7 @@ import "../../everything-donut/styles/brand-font.css";
             <legend>
               Tattoo <b data-number>1</b>
             </legend>
-            <textarea
+            <textarea cols="40"
               name="formula"
               rows="2"
               aria-label="기본 식"
@@ -42,15 +40,15 @@ import "../../everything-donut/styles/brand-font.css";
             <div data-extras></div>
             <div class="actions">
               <button type="button" data-add-line>
-                [+ 식 추가]
+                + 식 추가
               </button>
               <button type="button" data-remove-tattoo hidden>
-                [타투 삭제]
+                타투 삭제
               </button>
             </div>
             <label>
               Estimated Duration
-              <textarea
+              <textarea cols="40"
                 name="duration"
                 rows="1"
                 placeholder="약 2시간"
@@ -60,8 +58,8 @@ import "../../everything-donut/styles/brand-font.css";
         </div>
         <template id="extra">
           <div class="line">
-            <input name="operator" aria-label="연산자" placeholder="+" />
-            <textarea
+            <input size="2" name="operator" aria-label="연산자" placeholder="+" />
+            <textarea cols="40"
               name="extra"
               rows="1"
               aria-label="추가 식"
@@ -73,15 +71,15 @@ import "../../everything-donut/styles/brand-font.css";
           </div>
         </template>
         <button type="button" id="add-tattoo">
-          [+ 타투 추가]
+          + 타투 추가
         </button>
         <label>
           최종 가격
-          <textarea name="price" rows="1" placeholder="총 작업 가격"></textarea>
+          <textarea cols="40" name="price" rows="1" placeholder="총 작업 가격"></textarea>
         </label>
         <label>
           Additional Instructions
-          <textarea
+          <textarea cols="40"
             name="notice"
             rows="5"
             placeholder="**강조** 또는 - 목록 등 Markdown 사용 가능"
@@ -101,14 +99,14 @@ import "../../everything-donut/styles/brand-font.css";
           링크를 가진 사람은 예약 내용을 볼 수 있습니다. 입력한 문구가 주소에
           그대로 표시될 수 있습니다.
         </small>
-        <button type="submit">[Create Link]</button>
+        <button type="submit">Create Link</button>
       </form>
       <div id="result" hidden>
         <a target="_blank" rel="noopener noreferrer">
-          ↳ [미리보기]
+          미리보기
         </a>
         <input readonly aria-label="고객용 링크" />
-        <button type="button">[링크 복사]</button>
+        <button type="button">링크 복사</button>
         <span role="status"></span>
       </div>
     </main>
@@ -118,111 +116,34 @@ import "../../everything-donut/styles/brand-font.css";
   </body>
 </html>
 <style>
-  main {
-    max-width: 38rem;
-    margin: 2rem auto;
-    padding: 0 0.75rem 4rem;
-  }
-  h1,
-  h2,
-  legend,
-  label,
-  button,
-  a {
-    font: 600 1.15rem var(--font-brand);
-  }
-  h1 {
-    font-size: 2.5rem;
-  }
-  h2 {
-    margin: 2rem 0 0;
-  }
-  label {
-    display: block;
-    margin-top: 1.4rem;
-  }
   fieldset {
+    margin: 0 0 1rem;
     min-width: 0;
-    margin: 1.25rem 0 0;
-    padding: 0;
-    border: none;
-    border-top: 1px solid;
   }
-  legend {
-    padding: 0 0.6rem 0 0;
-    font-style: italic;
-  }
-  input,
-  textarea {
-    font-size: 1rem;
-    line-height: 1.4;
-    padding: 0.55rem;
-    width: 100%;
-    box-sizing: border-box;
+  fieldset > textarea {
     display: block;
-    border: 1px solid #aaa;
-    border-radius: 0;
     margin-top: 0.5rem;
-  }
-  textarea {
-    field-sizing: content;
-    resize: vertical;
-    min-height: 2.65rem;
-  }
-  [name="notice"] {
-    min-height: 8rem;
   }
   .line {
     display: grid;
-    grid-template-columns: 3rem minmax(0, 1fr) 2rem;
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
     align-items: start;
     gap: 0.5rem;
+    margin-top: 0.625rem;
+  }
+  .line > * {
+    min-width: 0;
+    min-height: 1.875rem;
   }
   .line input {
+    width: 100%;
     text-align: center;
   }
   .line button {
-    margin-top: 0.5rem;
-    font-size: 1.4rem;
+    min-width: 1.875rem;
   }
-  button,
-  a {
-    border: 0;
-    background: none;
-    padding: 0.45rem 0;
-    cursor: pointer;
-    color: var(--color-royal-blue);
-    text-decoration: none;
-    font-size: 1rem;
-  }
-  .actions {
-    display: flex;
-    justify-content: space-between;
-  }
-  .actions + label {
-    margin-top: 0.35rem;
-  }
-  #add-tattoo {
-    display: block;
-    margin: 0.5rem 0 0 auto;
-  }
-  output,
-  small {
-    display: block;
-    margin-top: 0.5rem;
-  }
-  output[data-error],
-  button[type="submit"]:disabled {
-    color: var(--color-notice-red);
-  }
-  button[type="submit"]:disabled {
-    cursor: not-allowed;
-  }
-  [type="submit"] {
-    margin-top: 1rem;
-    font-size: 1.25rem;
-  }
-  #result {
-    margin-top: 1rem;
+  fieldset .actions,
+  output {
+    margin-top: 0.75rem;
   }
 </style>

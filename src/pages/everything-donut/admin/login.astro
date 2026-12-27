@@ -1,5 +1,5 @@
 ---
-import "../../../everything-donut/styles/brand-font.css";
+import "../../../admin/admin.css";
 import Favicon from "../../../everything-donut/components/Favicon.astro";
 ---
 
@@ -10,23 +10,6 @@ import Favicon from "../../../everything-donut/components/Favicon.astro";
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
     <Favicon />
-    <style>
-      :global(:root) {
-        --font-body: sans-serif;
-      }
-      h1 {
-        font-family: var(--font-brand);
-        font-weight: 600;
-      }
-      form {
-        width: min(100%, 22rem);
-      }
-      input {
-        display: block;
-        box-sizing: border-box;
-        width: 100%;
-      }
-    </style>
     <title>Everything Donut Admin</title>
   </head>
   <body>
@@ -36,7 +19,7 @@ import Favicon from "../../../everything-donut/components/Favicon.astro";
         <p>
           <label>
             Email
-            <input type="email" autocomplete="username" required />
+            <input size="32" type="email" autocomplete="username" required />
           </label>
           <select aria-label="Email domain" hidden>
             <option value="">Select domain</option>
@@ -52,7 +35,7 @@ import Favicon from "../../../everything-donut/components/Favicon.astro";
         <p>
           <label>
             Password
-            <input type="password" autocomplete="current-password" required />
+            <input size="32" type="password" autocomplete="current-password" required />
           </label>
         </p>
         <button disabled>로그인</button>
@@ -83,6 +66,7 @@ import Favicon from "../../../everything-donut/components/Favicon.astro";
       const target = [
         root,
         root + "receipt/",
+        root + "after-linkhub/",
         root + "welcome-to-everything-club-maker/",
       ].includes(path)
         ? path
