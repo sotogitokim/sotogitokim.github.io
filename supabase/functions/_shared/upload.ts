@@ -1,7 +1,8 @@
 import { adminEndpoint } from "./auth.ts";
-import { Failure } from "./http.ts";
+import { bytes, Failure } from "./http.ts";
 import { kindOf, objectKey, r2, retention } from "./storage.ts";
 import { signImage } from "./token.ts";
+import { revise } from "./captions.ts";
 import { uploadBody } from "./image.ts";
 
 export const upload = adminEndpoint(async (req) => {
@@ -19,10 +20,17 @@ export const upload = adminEndpoint(async (req) => {
   } catch {
     throw new Failure(400, "caption");
   }
+  if (kind === "welcome" && req.headers.get("content-type") === "text/plain") {
+    return revise(
+      new TextDecoder().decode(await bytes(req, 900)),
+      caption,
+      days,
+    );
+  }
   const image = await uploadBody(req);
   const key = objectKey(days);
   const expires = days ? Math.floor(Date.now() / 1000) + days * 86400 : null;
   const token = expires ? await signImage(key, expires) : null;
-  await r2(kind, key, "PUT", image, caption);
+  await r2(kind, key, "PUT", { body: image, caption });
   return Response.json({ key, token, expires });
 });

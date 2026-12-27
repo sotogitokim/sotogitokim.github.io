@@ -1,120 +1,110 @@
 ---
-import AdminGate from "../AdminGate.astro";
-import "../admin.css";
+import AdminLayout from "../AdminLayout.astro";
 ---
 
-<!doctype html>
-<html lang="ko">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex,nofollow" />
-    <slot name="favicon" />
-    <title>영수증</title>
-  </head>
-  <body>
-    <main hidden data-admin>
-      <AdminGate />
-      <h1 lang="en">Receipt</h1>
-      <form id="receipt" autocomplete="off" method="dialog">
-        <label>
-          Appointment Date &amp; Time
-          <textarea cols="40"
-            name="date"
-            rows="1"
-            placeholder="2026.12.24 · 14:00"
-          ></textarea>
-        </label>
-        <h2>작업 가격</h2>
-        <div id="quotes">
-          <fieldset>
-            <legend>
-              Tattoo <b data-number>1</b>
-            </legend>
-            <textarea cols="40"
-              name="formula"
-              rows="2"
-              aria-label="기본 식"
-              placeholder="8cm(최대 길이) × 3만원(센치당 기본 가격)"
-            ></textarea>
-            <div data-extras></div>
-            <div class="actions">
-              <button type="button" data-add-line>
-                + 식 추가
-              </button>
-              <button type="button" data-remove-tattoo hidden>
-                타투 삭제
-              </button>
-            </div>
-            <label>
-              Estimated Duration
-              <textarea cols="40"
-                name="duration"
-                rows="1"
-                placeholder="약 2시간"
-              ></textarea>
-            </label>
-          </fieldset>
+<AdminLayout title="영수증">
+  <h1 lang="en">Receipt</h1>
+  <form id="receipt" autocomplete="off" method="dialog">
+    <label>
+      Appointment Date &amp; Time
+      <textarea
+        cols="40"
+        name="date"
+        rows="1"
+        placeholder="2026.12.24 · 14:00"
+      ></textarea>
+    </label>
+    <h2>작업 가격</h2>
+    <div id="quotes">
+      <fieldset>
+        <legend>
+          Tattoo <b data-number>1</b>
+        </legend>
+        <textarea
+          cols="40"
+          name="formula"
+          rows="2"
+          aria-label="기본 식"
+          placeholder="8cm(최대 길이) × 3만원(센치당 기본 가격)"
+        ></textarea>
+        <div data-extras></div>
+        <div class="actions">
+          <button type="button" data-add-line>
+            + 식 추가
+          </button>
+          <button type="button" data-remove-tattoo hidden>
+            타투 삭제
+          </button>
         </div>
-        <template id="extra">
-          <div class="line">
-            <input size="2" name="operator" aria-label="연산자" placeholder="+" />
-            <textarea cols="40"
-              name="extra"
-              rows="1"
-              aria-label="추가 식"
-              placeholder="부위 추가 가격 또는 할인"
-            ></textarea>
-            <button type="button" data-remove-line aria-label="식 삭제">
-              ×
-            </button>
-          </div>
-        </template>
-        <button type="button" id="add-tattoo">
-          + 타투 추가
-        </button>
         <label>
-          최종 가격
-          <textarea cols="40" name="price" rows="1" placeholder="총 작업 가격"></textarea>
-        </label>
-        <label>
-          Additional Instructions
-          <textarea cols="40"
-            name="notice"
-            rows="5"
-            placeholder="**강조** 또는 - 목록 등 Markdown 사용 가능"
+          Estimated Duration
+          <textarea
+            cols="40"
+            name="duration"
+            rows="1"
+            placeholder="약 2시간"
           ></textarea>
         </label>
-        <label for="limit">URL 최대 길이 (자)</label>
-        <input
-          id="limit"
-          type="number"
-          min="1"
-          step="1"
-          value="1000"
-          required
-        />
-        <output id="length" for="limit"></output>
-        <small>
-          링크를 가진 사람은 예약 내용을 볼 수 있습니다. 입력한 문구가 주소에
-          그대로 표시될 수 있습니다.
-        </small>
-        <button type="submit">Create Link</button>
-      </form>
-      <div id="result" hidden>
-        <a target="_blank" rel="noopener noreferrer">
-          미리보기
-        </a>
-        <input readonly aria-label="고객용 링크" />
-        <button type="button">링크 복사</button>
-        <span role="status"></span>
+      </fieldset>
+    </div>
+    <template id="extra">
+      <div class="line">
+        <input size="2" name="operator" aria-label="연산자" placeholder="+" />
+        <textarea
+          cols="40"
+          name="extra"
+          rows="1"
+          aria-label="추가 식"
+          placeholder="부위 추가 가격 또는 할인"
+        ></textarea>
+        <button type="button" data-remove-line aria-label="식 삭제">
+          ×
+        </button>
       </div>
-    </main>
-    <script>
-      import "../receipt-form";
-    </script>
-  </body>
-</html>
+    </template>
+    <button type="button" id="add-tattoo">
+      + 타투 추가
+    </button>
+    <label>
+      최종 가격
+      <textarea
+        cols="40"
+        name="price"
+        rows="1"
+        placeholder="총 작업 가격"
+      ></textarea>
+    </label>
+    <label>
+      Additional Instructions
+      <textarea
+        cols="40"
+        name="notice"
+        rows="5"
+        placeholder="**강조** 또는 - 목록 등 Markdown 사용 가능"
+      ></textarea>
+    </label>
+    <label for="limit">URL 최대 길이 (자)</label>
+    <input id="limit" type="number" min="1" step="1" value="1000" required />
+    <output id="length" for="limit"></output>
+    <small>
+      링크를 가진 사람은 예약 내용을 볼 수 있습니다. 입력한 문구가 주소에 그대로
+      표시될 수 있습니다.
+    </small>
+    <button type="submit">Create Link</button>
+  </form>
+  <div id="result" hidden>
+    <a target="_blank" rel="noopener noreferrer">
+      미리보기
+    </a>
+    <input readonly aria-label="고객용 링크" />
+    <button type="button">링크 복사</button>
+    <span role="status"></span>
+  </div>
+</AdminLayout>
+<script>
+  import "../receipt-form";
+</script>
+
 <style>
   fieldset {
     margin: 0 0 1rem;

@@ -45,9 +45,14 @@ export async function r2(
   kind: Kind,
   key: string,
   method: "PUT" | "GET" | "DELETE",
-  body?: Uint8Array<ArrayBuffer>,
-  caption = "",
+  options: {
+    body?: Uint8Array<ArrayBuffer>;
+    caption?: string;
+    revisions?: boolean;
+    etag?: string;
+  } = {},
 ) {
+  const { body, caption, revisions, etag } = options;
   if (!policies[kind].active || !validKey(kind, key)) {
     throw new Failure(400, "object");
   }
@@ -63,18 +68,26 @@ export async function r2(
     retries: 1,
   });
   const response = await client.fetch(
-    `https://${account}.r2.cloudflarestorage.com/${bucket}/${key}`,
+    `https://${account}.r2.cloudflarestorage.com/${bucket}/${key}${
+      revisions ? ".captions.json" : ""
+    }`,
     {
       method,
       body,
       redirect: "error",
       signal: AbortSignal.timeout(20000),
       headers: method === "PUT"
-        ? {
-          "Content-Type": "image/jpeg",
-          "Cache-Control": "private, no-store",
-          "x-amz-meta-caption": caption || "-",
-        }
+        ? revisions
+          ? {
+            "Content-Type": "application/json",
+            "Cache-Control": "private, no-store",
+            ...(etag ? { "If-Match": etag } : { "If-None-Match": "*" }),
+          }
+          : {
+            "Content-Type": "image/jpeg",
+            "Cache-Control": "private, no-store",
+            "x-amz-meta-caption": caption || "-",
+          }
         : {},
     },
   );
@@ -83,6 +96,7 @@ export async function r2(
     if (method === "GET" && response.status === 404) {
       throw new Failure(410, "gone");
     }
+    if (response.status === 412) throw new Failure(409, "conflict");
     throw new Failure(502, "storage");
   }
   return response;

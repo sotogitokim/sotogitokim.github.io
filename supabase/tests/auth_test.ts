@@ -11,6 +11,9 @@ Deno.test("admin endpoint checks Auth and user id before executing", async () =>
     for (const [k, v] of Object.entries(settings)) Deno.env.set(k, v);
     globalThis.fetch = (_url, init) => {
       const token = new Headers(init?.headers).get("authorization");
+      if (token === "Bearer unavailable") {
+        return Promise.resolve(new Response(null, { status: 503 }));
+      }
       return Promise.resolve(
         token === "Bearer invalid"
           ? new Response(null, { status: 401 })
@@ -26,6 +29,7 @@ Deno.test("admin endpoint checks Auth and user id before executing", async () =>
       const [token, status] of Object.entries({
         "": 401,
         invalid: 401,
+        unavailable: 503,
         guest: 403,
         admin: 200,
       })

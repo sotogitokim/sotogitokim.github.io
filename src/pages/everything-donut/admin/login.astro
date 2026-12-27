@@ -1,108 +1,109 @@
 ---
-import "../../../admin/admin.css";
-import Favicon from "../../../everything-donut/components/Favicon.astro";
+import AdminLayout from "../../../admin/AdminLayout.astro";
 ---
 
-<!doctype html>
-<html lang="ko">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex,nofollow" />
-    <Favicon />
-    <title>Everything Donut Admin</title>
-  </head>
-  <body>
-    <main>
-      <h1>Everything Donut Admin</h1>
-      <form method="dialog">
-        <p>
-          <label>
-            Email
-            <input size="32" type="email" autocomplete="username" required />
-          </label>
-          <select aria-label="Email domain" hidden>
-            <option value="">Select domain</option>
-            <option>gmail.com</option>
-            <option>naver.com</option>
-            <option>icloud.com</option>
-            <option>kakao.com</option>
-            <option>daum.net</option>
-            <option>outlook.com</option>
-            <option>hanmail.net</option>
-          </select>
-        </p>
-        <p>
-          <label>
-            Password
-            <input size="32" type="password" autocomplete="current-password" required />
-          </label>
-        </p>
-        <button disabled>로그인</button>
-        <p role="status"></p>
-      </form>
-    </main>
-    <script>
-      import { auth, isAdmin, logout } from "../../../admin/auth";
-      const form = document.querySelector("form")!;
-      const submit = form.querySelector("button")!;
-      const status = form.querySelector("[role=status]")!;
-      const email = form.querySelector<HTMLInputElement>("[type=email]")!;
-      const domain = form.querySelector("select")!;
-      email.oninput = () => {
-        domain.hidden = !/^[^@\s]+@$/.test(email.value);
-      };
-      domain.onchange = () => {
-        if (!domain.value) return;
-        email.value = email.value.split("@")[0] + "@" + domain.value;
-        domain.value = "";
-        domain.hidden = true;
-        email.focus();
-      };
-      const password = form.querySelector<HTMLInputElement>("[type=password]")!;
-      const root = "/everything-donut/admin/";
-      const next = new URLSearchParams(location.search).get("next") ?? "";
-      const path = next.endsWith("/") ? next : next + "/";
-      const target = [
-        root,
-        root + "receipt/",
-        root + "after-linkhub/",
-        root + "welcome-to-everything-club-maker/",
-      ].includes(path)
-        ? path
-        : root;
-      if (!auth) status.textContent = "로그인 환경 설정을 확인해 주세요.";
-      else
-        isAdmin().then((ok) => {
-          if (ok) location.replace(target);
-          else submit.disabled = false;
-        });
-      form.onsubmit = async (event) => {
-        event.preventDefault();
-        if (!auth || submit.disabled) return;
-        submit.disabled = true;
-        status.textContent = "로그인 확인 중…";
-        try {
-          const { error } = await auth.signInWithPassword({
-            email: email.value.trim(),
-            password: password.value,
-          });
-          if (error) throw error;
-          if (!(await isAdmin())) {
-            await logout();
-            status.textContent =
-              "관리자 권한을 확인할 수 없습니다. 계정 또는 서버 설정을 확인해 주세요.";
-            return;
-          }
-          location.replace(target);
-        } catch {
-          status.textContent =
-            "로그인할 수 없습니다. 계정과 연결 상태를 확인해 주세요.";
-        } finally {
-          password.value = "";
-          submit.disabled = false;
-        }
-      };
-    </script>
-  </body>
-</html>
+<AdminLayout title="Everything Donut Admin" login>
+  <h1>Everything Donut Admin</h1>
+  <form method="dialog">
+    <p>
+      <label>
+        Email
+        <input size="32" type="email" autocomplete="username" required />
+      </label>
+      <select aria-label="Email domain" hidden>
+        <option value="">Select domain</option>
+        <option>gmail.com</option>
+        <option>naver.com</option>
+        <option>icloud.com</option>
+        <option>kakao.com</option>
+        <option>daum.net</option>
+        <option>outlook.com</option>
+        <option>hanmail.net</option>
+      </select>
+    </p>
+    <p>
+      <label>
+        Password
+        <input
+          size="32"
+          type="password"
+          autocomplete="current-password"
+          required
+        />
+      </label>
+    </p>
+    <button disabled>로그인</button>
+    <p role="status"></p>
+  </form>
+</AdminLayout>
+<script>
+  import { auth, adminAccess, logout } from "../../../admin/auth";
+  const form = document.querySelector("form")!;
+  const submit = form.querySelector("button")!;
+  const status = form.querySelector("[role=status]")!;
+  const email = form.querySelector<HTMLInputElement>("[type=email]")!;
+  const domain = form.querySelector("select")!;
+  email.oninput = () => {
+    domain.hidden = !/^[^@\s]+@$/.test(email.value);
+  };
+  domain.onchange = () => {
+    if (!domain.value) return;
+    email.value = email.value.split("@")[0] + "@" + domain.value;
+    domain.value = "";
+    domain.hidden = true;
+    email.focus();
+  };
+  const password = form.querySelector<HTMLInputElement>("[type=password]")!;
+  const root = "/everything-donut/admin/";
+  const next = new URLSearchParams(location.search).get("next") ?? "";
+  const path = next.endsWith("/") ? next : next + "/";
+  const target = [
+    root,
+    root + "receipt/",
+    root + "after-linkhub/",
+    root + "welcome-to-everything-club-maker/",
+  ].includes(path)
+    ? path
+    : root;
+  if (!auth) status.textContent = "로그인 환경 설정을 확인해 주세요.";
+  else
+    adminAccess().then((access) => {
+      if (access === "unavailable")
+        status.textContent =
+          "인증 서버에 연결할 수 없습니다. 잠시 후 새로고침해 주세요.";
+      if (access === "allowed") location.replace(target);
+      else submit.disabled = false;
+    });
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    if (!auth || submit.disabled) return;
+    submit.disabled = true;
+    status.textContent = "로그인 확인 중…";
+    try {
+      const { error } = await auth.signInWithPassword({
+        email: email.value.trim(),
+        password: password.value,
+      });
+      if (error) throw error;
+      const access = await adminAccess();
+      if (access === "unavailable") {
+        status.textContent =
+          "인증 서버에 연결할 수 없습니다. 잠시 후 새로고침해 주세요.";
+        return;
+      }
+      if (access === "denied") {
+        await logout();
+        status.textContent =
+          "관리자 권한을 확인할 수 없습니다. 계정 또는 서버 설정을 확인해 주세요.";
+        return;
+      }
+      location.replace(target);
+    } catch {
+      status.textContent =
+        "로그인할 수 없습니다. 계정과 연결 상태를 확인해 주세요.";
+    } finally {
+      password.value = "";
+      submit.disabled = false;
+    }
+  };
+</script>

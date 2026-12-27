@@ -1,80 +1,64 @@
 ---
-import AdminGate from "../../../admin/AdminGate.astro";
-import Favicon from "../../../everything-donut/components/Favicon.astro";
-import "../../../admin/admin.css";
+import AdminLayout from "../../../admin/AdminLayout.astro";
 ---
 
-<!doctype html>
-<html lang="ko">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex,nofollow" />
-    <Favicon />
-    <title>모음 링크 만들기</title>
-  </head>
-  <body>
-    <main hidden data-admin>
-      <AdminGate />
-      <h1>모음 링크 만들기</h1>
-      <p>Aftercare는 자동으로 포함됩니다.</p>
-      <form autocomplete="off" method="dialog">
-        <label for="welcome">손님별 Welcome 링크</label>
-        <input
-          id="welcome"
-          type="url"
-          required
-          placeholder="손님에게 보낼 Welcome 링크를 붙여 넣으세요"
-        />
-        <button type="submit">모음 링크 만들기</button>
-      </form>
-      <div id="result" hidden>
-        <input readonly aria-label="손님용 모음 링크" />
-        <a target="_blank" rel="noopener noreferrer">
-          손님 화면 보기
-        </a>
-        <button type="button">링크 복사</button>
-      </div>
-      <p role="status"></p>
-    </main>
-    <script>
-      import { afterLinkFromWelcome } from "../../../shared/club-card";
-      const form = document.querySelector("form")!;
-      const input = form.querySelector("input")!;
-      const result = document.getElementById("result")!;
-      const output = result.querySelector("input")!;
-      const preview = result.querySelector("a")!;
-      const status = document.querySelector('[role="status"]')!;
-      function clearResult() {
-        result.hidden = true;
-        output.value = status.textContent = "";
-        preview.removeAttribute("href");
-      }
-      input.addEventListener("input", clearResult);
-      form.addEventListener("submit", (event) => {
-        event.preventDefault();
-        clearResult();
-        const url = afterLinkFromWelcome(input.value, location.origin);
-        if (!url) {
-          status.textContent =
-            "이 사이트에서 만든 Welcome 링크 전체를 붙여 넣어 주세요.";
-          return;
-        }
-        output.value = preview.href = url;
-        result.hidden = false;
-      });
-      result.querySelector("button")!.onclick = async () => {
-        const url = output.value;
-        try {
-          await navigator.clipboard.writeText(url);
-          if (output.value === url)
-            status.textContent = "모음 링크를 복사했어요.";
-        } catch {
-          if (output.value !== url) return;
-          output.select();
-          status.textContent = "선택된 링크를 직접 복사해 주세요.";
-        }
-      };
-    </script>
-  </body>
-</html>
+<AdminLayout title="모음 링크 만들기">
+  <h1>모음 링크 만들기</h1>
+  <p>Aftercare는 자동으로 포함됩니다.</p>
+  <form autocomplete="off" method="dialog">
+    <label for="welcome">손님별 Welcome 링크</label>
+    <input
+      id="welcome"
+      type="url"
+      required
+      placeholder="손님에게 보낼 Welcome 링크를 붙여 넣으세요"
+    />
+    <button type="submit">모음 링크 만들기</button>
+  </form>
+  <div id="result" hidden>
+    <input readonly aria-label="손님용 모음 링크" />
+    <a target="_blank" rel="noopener noreferrer">
+      손님 화면 보기
+    </a>
+    <button type="button">링크 복사</button>
+  </div>
+  <p role="status"></p>
+</AdminLayout>
+<script>
+  import { afterLinkFromWelcome } from "../../../shared/club-card";
+  const form = document.querySelector("form")!;
+  const input = form.querySelector("input")!;
+  const result = document.getElementById("result")!;
+  const output = result.querySelector("input")!;
+  const preview = result.querySelector("a")!;
+  const status = document.querySelector('[role="status"]')!;
+  function clearResult() {
+    result.hidden = true;
+    output.value = status.textContent = "";
+    preview.removeAttribute("href");
+  }
+  input.addEventListener("input", clearResult);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    clearResult();
+    const url = afterLinkFromWelcome(input.value, location.origin);
+    if (!url) {
+      status.textContent =
+        "이 사이트에서 만든 Welcome 링크 전체를 붙여 넣어 주세요.";
+      return;
+    }
+    output.value = preview.href = url;
+    result.hidden = false;
+  });
+  result.querySelector("button")!.onclick = async () => {
+    const url = output.value;
+    try {
+      await navigator.clipboard.writeText(url);
+      if (output.value === url) status.textContent = "모음 링크를 복사했어요.";
+    } catch {
+      if (output.value !== url) return;
+      output.select();
+      status.textContent = "선택된 링크를 직접 복사해 주세요.";
+    }
+  };
+</script>

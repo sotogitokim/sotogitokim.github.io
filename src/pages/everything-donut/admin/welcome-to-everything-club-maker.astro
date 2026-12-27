@@ -1,107 +1,98 @@
 ---
-import AdminGate from "../../../admin/AdminGate.astro";
+import AdminLayout from "../../../admin/AdminLayout.astro";
 import { presets } from "../../../admin/club-photo";
 import { maxCaptionLength } from "../../../shared/club-card";
-import Favicon from "../../../everything-donut/components/Favicon.astro";
-import "../../../admin/admin.css";
 ---
 
-<!doctype html>
-<html lang="ko">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex,nofollow" />
-    <Favicon />
-    <title>welcome to everything club maker</title>
-  </head>
-  <body>
-    <main hidden data-admin>
-      <AdminGate />
-      <h1 lang="en">welcome to everything club maker</h1>
-      <label for="file">타투 사진 (선택)</label>
-      <input type="file" accept="image/jpeg,image/png,image/webp" id="file" />
-      <label for="quality">사진 화질</label>
-      <select id="quality">
-        {presets.map(({ label }) => (
-          <option>{label}</option>
-        ))}
-      </select>
-      <label for="days">사진 보관 기간</label>
-      <select id="days">
-        <option value="7">7일</option>
-        <option value="14" selected>
-          14일
-        </option>
-        <option value="30">30일</option>
-      </select>
-      <label for="color">사진 색상</label>
-      <select id="color">
-        <option value="color">컬러</option>
-        <option value="gray">흑백</option>
-      </select>
-      <label for="caption">사진 아래 문구 (선택)</label>
-      <textarea
-        id="caption"
-        rows="2"
-        maxlength={maxCaptionLength}
-        autocomplete="off"
-        placeholder="2026.12.24 · Pyeongtaek"
-      ></textarea>
-      <label for="language">처음 열리는 언어</label>
-      <select id="language">
-        <option value="en">English</option>
-        <option value="ko">한국어</option>
-      </select>
-      <label for="destination">손님용 링크</label>
-      <select id="destination">
-        <option value="guest">Welcome to Everything Club</option>
-        <option value="after">Aftercare + Welcome to Everything Club</option>
-      </select>
-      <a
-        id="common"
-        href="/everything-donut/after-linkhub/"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        사진 없는 공통 안내 링크
+<AdminLayout title="welcome to everything club maker">
+  <h1 lang="en">welcome to everything club maker</h1>
+  <label for="file">타투 사진 (선택)</label>
+  <input type="file" accept="image/jpeg,image/png,image/webp" id="file" />
+  <label for="quality">사진 화질</label>
+  <select id="quality">
+    {presets.map(({ label }) => (
+      <option>{label}</option>
+    ))}
+  </select>
+  <label for="days">사진 보관 기간</label>
+  <select id="days">
+    <option value="7">7일</option>
+    <option value="14" selected>
+      14일
+    </option>
+    <option value="30">30일</option>
+  </select>
+  <label for="color">사진 색상</label>
+  <select id="color">
+    <option value="color">컬러</option>
+    <option value="gray">흑백</option>
+  </select>
+  <label for="caption">사진 아래 문구 (선택)</label>
+  <textarea
+    id="caption"
+    rows="2"
+    maxlength={maxCaptionLength}
+    autocomplete="off"
+    placeholder="2026.12.24 · Pyeongtaek"
+  ></textarea>
+  <label for="language">처음 열리는 언어</label>
+  <select id="language">
+    <option value="en">English</option>
+    <option value="ko">한국어</option>
+  </select>
+  <label for="destination">손님용 링크</label>
+  <select id="destination">
+    <option value="guest">Welcome to Everything Club</option>
+    <option value="after">Aftercare + Welcome to Everything Club</option>
+  </select>
+  <a
+    id="common"
+    href="/everything-donut/after-linkhub/"
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    사진 없는 공통 안내 링크
+  </a>
+  <img id="preview" alt="타투 사진 미리보기" />
+  <div id="line"></div>
+  <button type="button" id="upload" hidden>
+    사진 업로드 및 링크 만들기
+  </button>
+  <div id="result" hidden>
+    <div class="actions">
+      <a id="guest" target="_blank" rel="noopener noreferrer">
+        손님 화면 보기
       </a>
-      <img id="preview" alt="타투 사진 미리보기" />
-      <div id="line"></div>
-      <button type="button" id="upload" hidden>
-        사진 업로드 및 링크 만들기
+      <a id="card" target="_blank" rel="noopener noreferrer">
+        가입 카드 미리보기
+      </a>
+    </div>
+    <div class="actions">
+      <button id="copy" type="button">
+        링크 복사
       </button>
-      <div id="result" hidden>
-        <div class="actions">
-          <a id="guest" target="_blank" rel="noopener noreferrer">
-            손님 화면 보기
-          </a>
-          <a id="card" target="_blank" rel="noopener noreferrer">
-            가입 카드 미리보기
-          </a>
-        </div>
-        <div class="actions">
-          <button id="copy" type="button">
-            링크 복사
-          </button>
-          <button type="button" id="delete-photo" hidden>
-            사진 삭제
-          </button>
-          <button type="button" id="clear">
-            초기화
-          </button>
-        </div>
-        <input id="link" readonly aria-label="손님용 링크" />
-        <small id="length"></small>
-      </div>
-      <p role="status"></p>
-    </main>
-    <script>
-      import "../../../admin/welcome-maker";
-    </script>
-  </body>
-</html>
+      <button type="button" id="clear">
+        초기화
+      </button>
+    </div>
+    <input id="link" readonly aria-label="손님용 링크" />
+    <small id="length"></small>
+  </div>
+  <div id="saved-actions" hidden>
+    <button type="button" id="delete-photo">
+      사진 삭제
+    </button>
+  </div>
+  <p role="status"></p>
+</AdminLayout>
+<script>
+  import "../../../admin/welcome-maker";
+</script>
+
 <style>
+  #saved-actions {
+    margin-top: 0.75rem;
+  }
   /* Match TattooPhoto on the guest page, including its 8px body margins. */
   #preview,
   #line {
@@ -123,7 +114,9 @@ import "../../../admin/admin.css";
     object-fit: fill;
   }
   #line {
-    font: italic 400 0.8125rem/1 Courier, monospace;
+    font:
+      italic 400 0.8125rem/1 Courier,
+      monospace;
     overflow-wrap: anywhere;
     position: relative;
     margin-top: -2px;

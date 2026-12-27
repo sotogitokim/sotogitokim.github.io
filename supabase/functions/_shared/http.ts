@@ -33,7 +33,7 @@ export function endpoint(handler: (req: Request) => Promise<Response>) {
       "Access-Control-Allow-Headers",
       "authorization, apikey, content-type, x-image-type, x-days, x-caption",
     );
-    headers.set("Access-Control-Expose-Headers", "x-caption");
+    headers.set("Access-Control-Expose-Headers", "x-caption, x-expires");
     return new Response(response.body, { status: response.status, headers });
   };
 }

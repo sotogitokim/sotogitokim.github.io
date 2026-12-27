@@ -16,6 +16,9 @@ export function adminEndpoint(
       headers: { authorization, apikey },
       redirect: "error",
     });
+    if (verified.status === 429 || verified.status >= 500) {
+      throw new Failure(503, "auth_unavailable");
+    }
     if (!verified.ok) throw new Failure(401, "unauthorized");
     const user = await verified.json();
     if (user.id !== env("ADMIN_USER_ID") || user.is_anonymous) {

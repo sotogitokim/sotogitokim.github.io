@@ -43,6 +43,13 @@ Deno.test("private welcome upload, read, expiry, deletion and rejection", async 
       );
       assert(req.headers.get("authorization")?.startsWith("AWS4-HMAC-SHA256"));
       if (req.method === "PUT") {
+        if (req.url.endsWith(".json")) {
+          assert(
+            objects.has(req.url)
+              ? req.headers.get("if-match") === '"etag"'
+              : req.headers.get("if-none-match") === "*",
+          );
+        }
         objects.set(req.url, {
           bytes: await req.arrayBuffer(),
           caption: req.headers.get("x-amz-meta-caption")!,
@@ -53,7 +60,7 @@ Deno.test("private welcome upload, read, expiry, deletion and rejection", async 
       const obj = objects.get(req.url);
       return obj
         ? new Response(obj.bytes, {
-          headers: { "x-amz-meta-caption": obj.caption },
+          headers: { etag: '"etag"', "x-amz-meta-caption": obj.caption || "" },
         })
         : new Response(null, { status: 404 });
     };
@@ -115,6 +122,34 @@ Deno.test("private welcome upload, read, expiry, deletion and rejection", async 
       const res = await get();
       assert(res.ok && res.headers.get("cache-control")?.includes("no-store"));
       assert(res.headers.get("x-caption") === caption);
+      assert(res.headers.get("x-expires") === String(expires));
+      const edit = (token: string, text: string, period = days) =>
+        upload(request(token, {
+          ...headers,
+          "content-type": "text/plain",
+          "x-caption": btoa(text),
+          "x-days": String(period),
+        }));
+      assert((await edit(token, "bad", days === 7 ? 14 : 7)).status === 400);
+      assert((await edit(token + "x", "bad")).status === 403);
+      assert((await edit(await signImage(key, 1), "bad")).status === 410);
+      const changed = await (await edit(token, "second")).json();
+      assert(
+        changed.key === key && changed.expires === expires &&
+          changed.token !== token,
+      );
+      const cleared = await (await edit(changed.token, "")).json();
+      assert(
+        (await welcome(request(cleared.token))).headers.get("x-caption") === "",
+      );
+      assert(
+        (await welcome(request(changed.token))).headers.get("x-caption") ===
+          btoa("second"),
+      );
+      assert((await get()).headers.get("x-caption") === caption);
+      assert(
+        [...objects.keys()].filter((k) => k.endsWith(".jpg")).length === 1,
+      );
       const received = new Uint8Array(await res.arrayBuffer());
       assert(!new TextDecoder().decode(received).includes("Exif"));
       assert(jpeg.decode(received, { useTArray: true }).width === 8);
@@ -130,10 +165,15 @@ Deno.test("private welcome upload, read, expiry, deletion and rejection", async 
       );
       assert(
         (await remove(
-          request(JSON.stringify({ type: "welcome", key }), headers),
+          request(
+            JSON.stringify({ type: "welcome", key, revised: true }),
+            headers,
+          ),
         )).ok,
       );
       assert((await get()).status === 410);
+      assert((await welcome(request(changed.token))).status === 410);
+      assert(objects.size === 0);
     }
   } finally {
     globalThis.fetch = original;

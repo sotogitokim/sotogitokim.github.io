@@ -7,10 +7,11 @@ function secret() {
   if (bytes.length < 32) throw new Failure(503, "configuration");
   return bytes;
 }
-export function signImage(key: string, expires: number) {
-  return new SignJWT({ key }).setProtectedHeader({ alg: "HS256" }).setAudience(
-    audience,
-  ).setExpirationTime(expires).sign(secret());
+export function signImage(key: string, expires: number, revision?: string) {
+  return new SignJWT({ key, revision }).setProtectedHeader({ alg: "HS256" })
+    .setAudience(
+      audience,
+    ).setExpirationTime(expires).sign(secret());
 }
 export async function verifyImage(token: string) {
   const signingKey = secret();
@@ -21,7 +22,12 @@ export async function verifyImage(token: string) {
       requiredClaims: ["exp", "key"],
     });
     if (!validKey("welcome", payload.key)) throw new Error();
-    return payload.key;
+    const revision = payload.revision;
+    if (
+      revision !== undefined &&
+      (typeof revision !== "string" || !/^[a-f0-9-]{36}$/.test(revision))
+    ) throw new Error();
+    return { key: payload.key, expires: payload.exp!, revision };
   } catch (err) {
     if (err instanceof errors.JWTExpired) throw new Failure(410, "expired");
     throw new Failure(403, "invalid");
