@@ -1,4 +1,5 @@
 ---
+import AdminGate from "../../../admin/AdminGate.astro";
 import Favicon from "../../../everything-donut/components/Favicon.astro";
 import "../../../shared/styles/fonts.css";
 import "../../../shared/styles/colors.css";
@@ -15,12 +16,13 @@ import "../../../everything-donut/styles/brand-font.css";
     <title>Everything Donut Admin</title>
   </head>
   <body>
-    <main>
+    <main hidden data-admin>
+      <AdminGate />
       <h1 lang="en">Everything Donut Admin</h1>
       <section>
         <h2>작업 전</h2>
         <a
-          href="/admin/everything-donut/receipt/"
+          href="/everything-donut/admin/receipt/"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -30,7 +32,7 @@ import "../../../everything-donut/styles/brand-font.css";
       <section>
         <h2>작업 후</h2>
         <a
-          href="/admin/everything-donut/welcome-to-everything-club-maker/"
+          href="/everything-donut/admin/welcome-to-everything-club-maker/"
           target="_blank"
           rel="noopener noreferrer"
         >

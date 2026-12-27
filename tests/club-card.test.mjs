@@ -127,3 +127,19 @@ test("pixel thumbnails round-trip and invalid dimensions are rejected", async ()
   }
   assert.equal(readCard("#club=pAAAA.x"), undefined);
 });
+
+test("R2 references stay short and retain the same token across destinations", async () => {
+  const { sharedLinks, welcomeToken } =
+    await import("../src/shared/club-card.ts");
+  const token = "abc.def." + "x".repeat(43);
+  for (const lang of ["ko", "en"]) {
+    const links = sharedLinks(origin, lang, token);
+    assert.equal(afterLinkFromWelcome(links.guest, origin), links.after);
+    for (const url of Object.values(links)) {
+      assert.equal(welcomeToken(new URL(url).hash), token);
+      assert.ok(url.length < 1000);
+    }
+  }
+  assert.equal(welcomeToken("#club=rbad"), undefined);
+  assert.throws(() => sharedLinks(origin, "ko", "x".repeat(1000)));
+});

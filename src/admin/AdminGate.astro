@@ -1,0 +1,39 @@
+<button type="button" id="admin-logout">
+  [로그아웃]
+</button>
+<script>
+  import { auth, isAdmin, logout } from "./auth";
+  const main = document.querySelector<HTMLElement>("[data-admin]")!;
+  const button = document.querySelector<HTMLButtonElement>("#admin-logout")!;
+  function login() {
+    main.hidden = true;
+    location.replace(
+      "/everything-donut/admin/login/?next=" + encodeURIComponent(location.pathname),
+    );
+  }
+  async function check() {
+    main.hidden = true;
+    if (await isAdmin()) main.hidden = false;
+    else login();
+  }
+  auth?.onAuthStateChange((event) => {
+    if (event === "SIGNED_OUT") login();
+    if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED")
+      setTimeout(check, 0);
+  });
+  button.onclick = async () => {
+    try {
+      await logout();
+      login();
+    } catch {
+      button.textContent = "로그아웃 재시도";
+    }
+  };
+  window.addEventListener("pagehide", () => {
+    main.hidden = true;
+  });
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) void check();
+  });
+  void check();
+</script>

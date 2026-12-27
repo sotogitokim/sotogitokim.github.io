@@ -1,10 +1,11 @@
-import { displayPhoto } from "./tattoo-photo";
+import { displayPhoto, waitForPhoto } from "./tattoo-photo";
 
 async function createPng() {
   const { renderCard } = await import("./render-card");
   const template =
     document.querySelector<HTMLTemplateElement>("#card-template");
   if (!template) {
+    await waitForPhoto(document.querySelector<HTMLElement>(".tattoo-card")!);
     return renderCard(document.querySelector<HTMLElement>(".membership-card")!);
   }
 
@@ -12,7 +13,7 @@ async function createPng() {
   const host = document.importNode(template.content, true).firstElementChild!;
   document.body.append(host);
   try {
-    displayPhoto(host.querySelector<HTMLElement>(".tattoo-card")!);
+    await displayPhoto(host.querySelector<HTMLElement>(".tattoo-card")!);
     return await renderCard(
       host.querySelector<HTMLElement>(".membership-card")!,
     );
