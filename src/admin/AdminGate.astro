@@ -1,0 +1,59 @@
+<a href="/everything-donut/admin/login/" id="admin-logout">
+  로그아웃
+</a>
+<script>
+  import { adminAccess, logout, auth } from "./auth";
+  const main = document.querySelector<HTMLElement>("[data-admin]")!;
+  const button = document.querySelector<HTMLAnchorElement>("#admin-logout")!;
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.textContent = "관리자 인증 서버에 연결할 수 없습니다. 다시 시도";
+  let attempt = 0;
+
+  function login() {
+    attempt++;
+    main.hidden = true;
+    location.replace(
+      "/everything-donut/admin/login/?next=" +
+        encodeURIComponent(location.pathname),
+    );
+  }
+
+  async function check() {
+    const id = ++attempt;
+    retry.disabled = true;
+    const access = await adminAccess();
+    if (id !== attempt) return;
+    retry.disabled = false;
+    if (access === "unavailable") main.before(retry);
+    else retry.remove();
+    main.hidden = access !== "allowed";
+    if (access === "denied") login();
+  }
+  retry.onclick = check;
+  window.addEventListener("online", () => {
+    if (retry.isConnected) void check();
+  });
+  auth?.onAuthStateChange((event) => {
+    if (event === "SIGNED_OUT") login();
+    if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED")
+      setTimeout(check, 0);
+  });
+  button.onclick = async (event) => {
+    event.preventDefault();
+    try {
+      await logout();
+      login();
+    } catch {
+      button.textContent = "로그아웃 재시도";
+    }
+  };
+  window.addEventListener("pagehide", () => {
+    attempt++;
+    main.hidden = true;
+  });
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) void check();
+  });
+  void check();
+</script>

@@ -1,0 +1,13 @@
+project_id = "sotogito"
+
+[functions.admin-session]
+verify_jwt = true
+
+[functions.upload-image]
+verify_jwt = true
+
+[functions.delete-image]
+verify_jwt = true
+
+[functions.welcome-image]
+verify_jwt = false

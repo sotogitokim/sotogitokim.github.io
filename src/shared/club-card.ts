@@ -116,9 +116,29 @@ export function afterLinkFromWelcome(input: string, origin: string) {
     url.password ||
     url.search ||
     url.pathname.replace(/\/?$/, "/") !== prefix + welcomePath ||
-    (url.hash && !readCard(url.hash))
+    (url.hash && !welcomeToken(url.hash) && !readCard(url.hash))
   )
     return null;
   url.pathname = prefix + afterPath;
   return url.href;
+}
+
+// A reference, not an inline image. Only welcome-image can verify its signature.
+export function welcomeToken(hash: string) {
+  if (hash.length > 900) return;
+  return /^#club=r([\w-]+\.[\w-]+\.[\w-]+)$/.exec(hash)?.[1];
+}
+
+export function sharedLinks(origin: string, language: string, token: string) {
+  const hash = "#club=r" + token;
+  if (!welcomeToken(hash)) throw new Error("Invalid Welcome reference");
+  const links = cardLinks(origin, language, "", "");
+  const urls = {
+    guest: links.guest + hash,
+    after: links.after + hash,
+    preview: links.preview + hash,
+  };
+  if (Object.values(urls).some((url) => url.length >= 1000))
+    throw new Error("Link too long");
+  return urls;
 }
