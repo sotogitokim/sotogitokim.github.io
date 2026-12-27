@@ -1,10 +1,13 @@
 export const presets = [
-  { label: "기본", quality: 0.9 },
-  { label: "고화질", quality: 0.94 },
-  { label: "최고 화질", quality: 0.97 },
+  { label: "iPhone 5s", quality: 0.9, original: false },
+  { label: "원본 화소 수", quality: 0.95, original: true },
 ];
 
-export async function preparePhoto(file: File, quality: number, mode: string) {
+export async function preparePhoto(
+  file: File,
+  preset: (typeof presets)[number],
+  mode: string,
+) {
   if (
     !file.size ||
     file.size > 32 * 1024 * 1024 ||
@@ -18,35 +21,25 @@ export async function preparePhoto(file: File, quality: number, mode: string) {
     await image.decode();
     const w = image.naturalWidth,
       h = image.naturalHeight;
-    const scale = Math.min(
-      1,
-      3264 / Math.max(w, h),
-      Math.sqrt((3264 * 2448) / (w * h)),
-    );
+    // Stretch the whole photo to the card frame before encoding it.
+    const units = Math.max(1, Math.round(Math.sqrt((w * h) / 12)));
+    if (preset.original && units > 1152)
+      throw new Error("resolution");
+    const size = preset.original ? units : Math.min(units, 816);
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.floor(w * scale));
-    canvas.height = Math.max(1, Math.floor(h * scale));
+    canvas.width = 4 * size;
+    canvas.height = 3 * size;
     const ctx = canvas.getContext("2d")!;
     ctx.fillStyle = "white";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingQuality = "high";
-    if (mode === "pixel") {
-      const small = document.createElement("canvas");
-      small.width = Math.min(96, canvas.width);
-      small.height = Math.max(1, Math.round((small.width * h) / w));
-      small.getContext("2d")!.drawImage(image, 0, 0, small.width, small.height);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(small, 0, 0, canvas.width, canvas.height);
-    } else ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    if (mode === "gray" || mode === "pixel") {
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    if (mode === "gray") {
       const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const a = pixels.data;
       for (let i = 0; i < a.length; i += 4) {
         const gray = 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2];
-        a[i] =
-          a[i + 1] =
-          a[i + 2] =
-            mode === "pixel" ? Math.round(gray / 36) * 36 : gray;
+        a[i] = a[i + 1] = a[i + 2] = gray;
       }
       ctx.putImageData(pixels, 0, 0);
     }
@@ -57,7 +50,7 @@ export async function preparePhoto(file: File, quality: number, mode: string) {
           else resolve(blob);
         },
         "image/jpeg",
-        quality,
+        preset.quality,
       ),
     );
   } finally {

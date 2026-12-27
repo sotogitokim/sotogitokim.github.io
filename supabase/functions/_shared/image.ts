@@ -19,7 +19,7 @@ export function cleanImage(data: Uint8Array) {
     if (marker === 0xc0) {
       if (frame || end - pos < 11) throw bad();
       const h = view.getUint16(pos + 5), w = view.getUint16(pos + 7);
-      if (!w || !h || w * h > 3264 * 2448 || Math.max(w, h) > 3264) throw bad();
+      if (!w || !h || w * h > 4608 * 3456 || Math.max(w, h) > 4608) throw bad();
       frame = true;
     }
     if ([0xc0, 0xc4, 0xdb, 0xdd, 0xda].includes(marker)) {

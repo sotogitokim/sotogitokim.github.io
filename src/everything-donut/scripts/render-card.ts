@@ -69,26 +69,6 @@ export async function renderCard(card: HTMLElement) {
   ctx.scale(canvas.width / origin.width, canvas.height / origin.height);
   for (const image of images) {
     const r = image.getBoundingClientRect();
-    // Match the fixed photo frame without stretching portrait uploads.
-    if (image.style.objectFit === "contain") {
-      const scale = Math.min(
-        r.width / image.naturalWidth,
-        r.height / image.naturalHeight,
-      );
-      const w = image.naturalWidth * scale,
-        h = image.naturalHeight * scale;
-      ctx.fillStyle = getComputedStyle(frame).backgroundColor;
-      ctx.fillRect(r.left - origin.left, r.top - origin.top, r.width, r.height);
-      ctx.drawImage(
-        image,
-        r.left - origin.left + (r.width - w) / 2,
-        r.top - origin.top + (r.height - h) / 2,
-        w,
-        h,
-      );
-      ctx.fillStyle = "black";
-      continue;
-    }
     ctx.drawImage(
       image,
       r.left - origin.left,

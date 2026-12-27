@@ -30,7 +30,7 @@ function refresh() {
   const hasFile = !!file.files?.length;
   file.disabled = days.disabled = clear.disabled = remove.disabled = busy;
   color.disabled = caption.disabled = busy || !hasFile;
-  quality.disabled = busy || !hasFile || color.value === "pixel";
+  quality.disabled = busy || !hasFile;
   upload.hidden = !hasFile || !!saved;
   upload.disabled = busy || !prepared;
   remove.hidden = !saved;
@@ -66,19 +66,20 @@ async function prepare() {
   try {
     const blob = await preparePhoto(
       source,
-      presets[quality.selectedIndex].quality,
+      presets[quality.selectedIndex],
       color.value,
     );
     if (current !== generation) return;
     prepared = blob;
     preview.src = URL.createObjectURL(blob);
-    preview.style.objectFit = "contain";
     status.textContent = "";
     refresh();
-  } catch {
+  } catch (error) {
     if (current === generation)
       status.textContent =
-        "32MB 이하 JPG, PNG, WebP 사진을 선택해 주세요. 변환 후 최대 8MB입니다.";
+        error instanceof Error && error.message === "resolution"
+          ? "원본은 최대 4608×3456 화소까지 지원합니다. iPhone 5s를 선택해 주세요."
+          : "32MB 이하 JPG, PNG, WebP 사진을 선택해 주세요. 변환 후 최대 8MB입니다.";
   }
 }
 

@@ -4,6 +4,31 @@ import { callFunction } from "../../shared/functions";
 
 const pending = new WeakMap<HTMLElement, Promise<void>>();
 
+// Share one in-flight request and its result within this document only.
+let current: { token: string; request: ReturnType<typeof fetchPhoto> } | undefined;
+
+async function fetchPhoto(token: string) {
+  const res = await callFunction("welcome-image", token);
+  if (res.status === 410) return null;
+  if (!res.ok || res.headers.get("content-type") !== "image/jpeg")
+    throw new Error("unavailable");
+  const encoded = res.headers.get("x-caption") || "";
+  const caption = new TextDecoder().decode(
+    Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)),
+  );
+  return { blob: await res.blob(), caption };
+}
+
+function sharedPhoto(token: string) {
+  if (current?.token === token) return current.request;
+  const request = fetchPhoto(token).catch((error) => {
+    if (current?.request === request) current = undefined;
+    throw error;
+  });
+  current = { token, request };
+  return request;
+}
+
 export function displayPhoto(figure: HTMLElement) {
   const job = loadPhoto(figure, location.hash);
   pending.set(figure, job);
@@ -24,6 +49,7 @@ async function loadPhoto(figure: HTMLElement, hash: string) {
   }
   frame.replaceChildren();
   const token = welcomeToken(hash);
+  if (!token) current = undefined;
   const card = readCard(hash);
   describe(token ? "" : (caption.dataset.sample ?? ""));
   if (!card && !token) return;
@@ -31,9 +57,9 @@ async function loadPhoto(figure: HTMLElement, hash: string) {
   try {
     let text = "";
     if (token) {
-      const res = await callFunction("welcome-image", token);
+      const result = await sharedPhoto(token);
       if (location.hash !== hash) return;
-      if (res.status === 410) {
+      if (!result) {
         describe(
           ko
             ? "사진 보관 기간이 만료되었거나 사진이 삭제되었습니다."
@@ -41,17 +67,11 @@ async function loadPhoto(figure: HTMLElement, hash: string) {
         );
         return;
       }
-      if (!res.ok || res.headers.get("content-type") !== "image/jpeg")
-        throw new Error("unavailable");
-      const encoded = res.headers.get("x-caption") || "";
-      text = new TextDecoder().decode(
-        Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)),
-      );
-      url = URL.createObjectURL(await res.blob());
+      text = result.caption;
+      url = URL.createObjectURL(result.blob);
     }
     const photo = new Image();
     photo.alt = ko ? "타투 사진" : "Tattoo photo";
-    if (token) photo.style.objectFit = "contain";
     photo.src = card ? displaySource(card.photo) : url;
     await photo.decode();
     if (location.hash !== hash) return;
