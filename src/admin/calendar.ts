@@ -1,5 +1,6 @@
 import { uploadPhotos } from "./calendar-upload";
-import { kst, request } from "./calendar-api";
+import { initPlace, placeName, type Place } from "./work-location";
+import { kst, request, money, type Currency } from "./calendar-api";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const form = $<HTMLFormElement>("booking"),
@@ -12,7 +13,8 @@ const field = (name: string) =>
   form.elements.namedItem(name) as HTMLInputElement;
 const statusLabel = (value: string) =>
   Array.from(filter.options).find((o) => o.value === value)?.text ?? value;
-type Entry = {
+const places = initPlace();
+type Entry = Place & {
   id: string;
   name: string | null;
   code: string;
@@ -22,7 +24,8 @@ type Entry = {
   status: string;
 };
 type Values = Record<string, string | boolean | number | null>;
-type Detail = {
+type Detail = Place & {
+  currency: Currency;
   id: string;
   booking_code: string;
   updated_at: string;
@@ -37,8 +40,7 @@ type Detail = {
   time: string;
   status: string;
   deposit: number | null;
-  estimated_duration: number | null;
-  actual_duration: number | null;
+  duration: number | null;
   total_price: number | null;
 };
 let rows: Entry[] = [],
@@ -106,6 +108,7 @@ function render() {
         r.name || r.code,
         r.name ? r.code : "",
         statusLabel(r.status),
+        placeName(r),
         r.minutes ? r.minutes + "분" : "",
       ]
         .filter(Boolean)
@@ -147,7 +150,9 @@ async function load(date: string) {
   render();
   $("notice").textContent = "불러오는 중…";
   try {
-    const result = await request("month", { month: month.value });
+    const result = await request("month", {
+      month: month.value,
+    });
     if (seq === sequence) {
       loadedMonth = month.value;
       rows = result;
@@ -194,7 +199,7 @@ async function clearSelectedMonth(retry = false) {
           preview.count +
           "건과 사진 " +
           (preview.photos + preview.pending) +
-          "장을 영구 삭제합니다. 검색·필터와 관계없이 예약일 기준으로 고객 정보와 동의 기록, 타투, 해당 통계까지 삭제됩니다. 복구할 수 없습니다.\n계속하려면 " +
+          "장을 영구 삭제합니다. 검색·필터와 관계없이 예약일 기준으로 고객 정보와 동의 기록, 타투를 삭제하고 완료 통계는 유지합니다. 복구할 수 없습니다.\n계속하려면 " +
           target +
           " 을 입력하세요.",
       );
@@ -243,13 +248,27 @@ month.onchange = () => {
 };
 search.oninput = filter.onchange = render;
 $("add").onclick = $("create").onclick = () => void openBooking();
+function amounts() {
+  const usd = field("currency").value === "USD";
+  for (const label of form.querySelectorAll("[data-unit]"))
+    label.textContent = usd ? "USD" : "원";
+  for (const input of form.querySelectorAll<HTMLInputElement>(
+    '[name="deposit"],[name="total_price"],[name="actual_price"]',
+  )) {
+    input.step = usd ? "0.01" : "1";
+    input.inputMode = usd ? "decimal" : "numeric";
+  }
+}
+field("currency").onchange = amounts;
 function work(values: Values = {}) {
   const node = $<HTMLTemplateElement>(
     "work",
   ).content.firstElementChild!.cloneNode(true) as HTMLElement;
   node.dataset.id = String(values.id ?? "");
   for (const input of node.querySelectorAll("input"))
-    input.value = String(values[input.name] ?? "");
+    input.value = String(
+      values[input.name === "duration_work" ? "duration" : input.name] ?? "",
+    );
   node.querySelector("button")!.onclick = () => {
     node.remove();
     markDirty();
@@ -264,6 +283,7 @@ function updateButtons() {
 }
 $("more").onclick = () => {
   work();
+  amounts();
   markDirty();
 };
 let pending: File[] = [];
@@ -340,8 +360,8 @@ const basic = [
   "date",
   "time",
   "status",
-  "estimated_duration",
-  "actual_duration",
+  "currency",
+  "duration",
   "deposit",
   "total_price",
 ] as const;
@@ -368,7 +388,7 @@ async function openBooking(id?: string) {
   const seq = ++opening;
   try {
     const data: Detail | undefined = id
-      ? await request("detail", { id })
+      ? await request("detail", { id, singleDuration: true })
       : undefined;
     if (seq !== opening) return;
     current = data;
@@ -381,6 +401,8 @@ async function openBooking(id?: string) {
     $<HTMLFieldSetElement>("fields").disabled = !!data?.locked;
     $<HTMLDetailsElement>("consents").open = !data;
     $("remove").hidden = !data || data.locked;
+    $("remove-option").hidden = data?.status !== "COMPLETED" || data.locked;
+    places.show(data ?? { country: "KR", city: "서울" });
     receiptButton.textContent = data
       ? "예약확인서 만들기"
       : "저장 후 예약확인서 만들기";
@@ -412,6 +434,9 @@ async function openBooking(id?: string) {
     }
     if (data?.tattoos.length) data.tattoos.forEach(work);
     else work();
+    amounts();
+    calendarScroll = window.scrollY;
+    history.pushState({ ...history.state, bookingEditor: true }, "");
     dialog.showModal();
     dialog.scrollTop = 0;
   } catch (e) {
@@ -433,27 +458,34 @@ function markDirty() {
   dirty = true;
   receiptButton.textContent = "저장 후 예약확인서 만들기";
 }
-form.oninput = markDirty;
-form.addEventListener(
-  "invalid",
-  () => {
-    $<HTMLDetailsElement>("consents").open = true;
-  },
-  true,
-);
-function close() {
-  if (busy || (dirty && !confirm("저장하지 않은 변경사항을 버릴까요?"))) return;
+form.oninput = (event) => {
+  if (event.target !== $("remove-stats")) markDirty();
+};
+let calendarScroll = 0;
+function close(fromHistory = false) {
+  if (!dialog.open) return;
+  if (busy || (dirty && !confirm("저장하지 않은 변경사항을 버릴까요?"))) {
+    if (fromHistory)
+      history.pushState({ ...history.state, bookingEditor: true }, "");
+    return;
+  }
   opening++;
   dialog.close();
   form.reset();
   release();
   current = undefined;
+  if (!fromHistory && history.state?.bookingEditor) history.back();
+  window.scrollTo(0, calendarScroll);
 }
+window.addEventListener("popstate", (event) => {
+  if (dialog.open) close(true);
+  else if (event.state?.bookingEditor) history.replaceState(null, "");
+});
 dialog.oncancel = (e) => {
   e.preventDefault();
   close();
 };
-$("close").onclick = close;
+$("close").onclick = () => close();
 function values(keys: readonly string[]) {
   return Object.fromEntries(
     keys.map((k) => [
@@ -469,13 +501,14 @@ function receiptUrl(
   date: string,
   time: string,
   total: number | null,
+  currency: Currency,
 ) {
   const hash = new URLSearchParams({
     code,
     date: date.replaceAll("-", "/") + ", " + time,
-    price: total == null ? "" : total.toLocaleString("ko-KR") + "원",
+    price: total == null ? "" : money(total, currency),
   });
-  return "../receipt/#" + hash;
+  return new URL("../receipt/#" + hash, location.href).href;
 }
 async function updateMonth(entry: Entry) {
   search.value = filter.value = "";
@@ -496,17 +529,31 @@ form.onsubmit = async (e) => {
   e.preventDefault();
   if (busy) return;
   const makeReceipt = e.submitter === receiptButton;
+  const fallback = $<HTMLAnchorElement>("receipt-fallback");
+  fallback.hidden = true;
+  const tab = makeReceipt ? window.open("about:blank", "_blank") : null;
+  if (tab) {
+    tab.opener = null;
+    tab.document.body.textContent = "예약확인서 준비 중…";
+  }
+  function sendReceipt(url: string) {
+    if (tab && !tab.closed) tab.location.replace(url);
+    else {
+      fallback.href = url;
+      fallback.hidden = false;
+    }
+  }
   if (makeReceipt && current && !dirty) {
-    window.open(
+    sendReceipt(
       receiptUrl(
         current.booking_code,
         current.date,
         current.time,
         current.total_price,
+        current.currency,
       ),
-      "_blank",
-      "noopener",
     );
+    if (!tab) close();
     return;
   }
   const date = field("date").value || selected;
@@ -516,7 +563,7 @@ form.onsubmit = async (e) => {
       id: node.dataset.id || null,
       ...Object.fromEntries(
         Array.from(node.querySelectorAll("input"), (input) => [
-          input.name,
+          input.name === "duration_work" ? "duration" : input.name,
           input.value.trim() || null,
         ]),
       ),
@@ -526,6 +573,7 @@ form.onsubmit = async (e) => {
     id: current?.id,
     updated_at: current?.updated_at,
     ...values(basic),
+    ...values(["country", "city"]),
     scheduled_at: date + "T" + (field("time").value || "13:00") + "+09:00",
     customer: values(customer),
     consent: values(consents),
@@ -536,10 +584,8 @@ form.onsubmit = async (e) => {
   lock(true);
   $("feedback").textContent = "저장 중…";
   try {
-    const saved: Entry & { total_price: number | null } = await request(
-      "save",
-      payload,
-    );
+    const saved: Entry & { total_price: number | null; currency: Currency } =
+      await request("save", payload);
     const progress = (count: number) => {
       $("feedback").textContent =
         "사진 업로드 " + count + " / " + pending.length;
@@ -551,16 +597,24 @@ form.onsubmit = async (e) => {
     close();
     await updateMonth(saved);
     if (failed.length) {
+      tab?.close();
       await openBooking(saved.id);
       $("feedback").textContent =
         "예약은 저장됐지만 다음 사진은 다시 선택해 주세요. " +
         failed.map((file) => file.name).join(", ");
     } else if (makeReceipt) {
-      location.assign(
-        receiptUrl(saved.code, saved.date, saved.time, saved.total_price),
+      sendReceipt(
+        receiptUrl(
+          saved.code,
+          saved.date,
+          saved.time,
+          saved.total_price,
+          saved.currency,
+        ),
       );
     }
   } catch (e) {
+    tab?.close();
     $("feedback").textContent = String(e);
   } finally {
     lock(false);
@@ -577,17 +631,28 @@ $("complete").onclick = () => {
   }
 };
 $("remove").onclick = async () => {
+  const remove_stats =
+    current?.status === "COMPLETED" &&
+    $<HTMLInputElement>("remove-stats").checked;
   if (
     !current ||
     busy ||
-    !confirm("예약과 첨부 사진, 해당 통계 기록을 함께 영구 삭제할까요?")
+    !confirm(
+      remove_stats
+        ? "예약과 첨부 사진, 완료 통계까지 영구 삭제할까요?"
+        : "예약과 첨부 사진을 삭제할까요? 완료 통계는 유지합니다.",
+    )
   )
     return;
   lock(true);
   try {
     $("feedback").textContent = "예약과 첨부 사진 삭제 중…";
     const { id, updated_at } = current;
-    const { pending: remaining } = await request("delete", { id, updated_at });
+    const { pending: remaining } = await request("delete", {
+      id,
+      updated_at,
+      remove_stats,
+    });
     rows = rows.filter((row) => row.id !== id);
     dirty = false;
     lock(false);

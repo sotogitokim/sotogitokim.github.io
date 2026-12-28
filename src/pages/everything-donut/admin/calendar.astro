@@ -54,6 +54,9 @@ const consents = {
         ))}
       </select>
     </div>
+    <a id="receipt-fallback" target="_blank" rel="noopener" hidden>
+      저장한 예약확인서 새 탭에서 열기
+    </a>
     <p id="notice" role="status"></p>
     <div class="week">
       {["일", "월", "화", "수", "목", "금", "토"].map((day) => (
@@ -78,7 +81,9 @@ const consents = {
     <dialog id="editor" aria-labelledby="title">
       <div class="toolbar">
         <h2 id="title">예약 추가</h2>
-        <button id="close">닫기</button>
+        <button id="close" type="button" aria-label="예약 상세 닫기">
+          ×
+        </button>
       </div>
       <form id="booking">
         <fieldset id="fields">
@@ -100,20 +105,41 @@ const consents = {
               </select>
             </label>
             <label>
-              예약금 (원)
+              결제 통화
+              <select name="currency">
+                <option value="KRW">원화 (KRW)</option>
+                <option value="USD">미국 달러 (USD)</option>
+              </select>
+            </label>
+            <label>
+              작업 국가
+              <select name="country" id="country">
+                <option value="">미입력</option>
+              </select>
+            </label>
+            <label>
+              작업 도시
+              <input
+                name="city"
+                id="city"
+                list="cities"
+                maxlength="60"
+                placeholder="선택 또는 직접 입력"
+                autocomplete="off"
+              />
+            </label>
+            <datalist id="cities"></datalist>
+            <label>
+              예약금 (<span data-unit>원</span>)
               <input name="deposit" type="number" min="0" />
             </label>
             <label>
-              예상 시간 (분)
-              <input name="estimated_duration" type="number" min="0" />
-            </label>
-            <label>
-              실제 시간 (분)
-              <input name="actual_duration" type="number" min="0" />
-            </label>
-            <label>
-              최종 총액 (예약금 포함, 원)
+              최종 총액 (예약금 포함, <span data-unit>원</span>)
               <input name="total_price" type="number" min="0" />
+            </label>
+            <label>
+              작업 시간 (분)
+              <input name="duration" type="number" min="0" />
             </label>
           </div>
           <p id="retention"></p>
@@ -188,6 +214,10 @@ const consents = {
           </label>
           <div id="pending-photos"></div>
         </fieldset>
+        <label id="remove-option" hidden>
+          <input type="checkbox" id="remove-stats" /> 예약 삭제 시 완료 통계도
+          삭제
+        </label>
         <p id="feedback" role="status"></p>
         <div class="toolbar">
           <button type="submit" id="save">
@@ -221,8 +251,12 @@ const consents = {
             <input name="size_cm" type="number" min="0.01" step="0.01" />
           </label>
           <label>
-            개별 금액 (원)
+            개별 금액 (<span data-unit>원</span>)
             <input name="actual_price" type="number" min="0" />
+          </label>
+          <label>
+            개별 작업 시간 (분)
+            <input name="duration_work" type="number" min="0" />
           </label>
         </div>
         <button type="button">타투 삭제</button>

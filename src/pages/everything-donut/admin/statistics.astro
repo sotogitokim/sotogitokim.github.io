@@ -18,6 +18,26 @@ import "../../../admin/calendar.css";
       <label>
         완료 월 끝<input id="to" type="month" />
       </label>
+      <label>
+        국가
+        <select id="country">
+          <option value="">전체 국가</option>
+        </select>
+      </label>
+      <label>
+        도시
+        <select id="city" disabled>
+          <option value="">전체 도시</option>
+        </select>
+      </label>
+      <label>
+        통화
+        <select id="currency">
+          <option value="">전체 통화</option>
+          <option value="KRW">원화</option>
+          <option value="USD">미국 달러</option>
+        </select>
+      </label>
       <button>조회</button>
       <button type="button" id="this-month">
         이번 달

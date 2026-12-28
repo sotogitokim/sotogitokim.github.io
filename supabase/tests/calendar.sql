@@ -12,17 +12,17 @@ declare
  photo jsonb;
 begin
  ref:=ed_calendar_write('save',payload);
- if length(ref->>'code')<>5 or ref->>'total_price'<>'120000' then raise exception 'receipt'; end if;
+ if length(ref->>'code')<>5 or (ref->>'total_price')::numeric<>120000 then raise exception 'receipt'; end if;
  info:=ed_calendar('detail',ref);
  if info->>'time'<>'00:30' or jsonb_array_length(ed_calendar('month','{"month":"2026-05"}'))<>1 then raise exception 'timezone'; end if;
  perform ed_calendar('save',info);
  stats:=ed_calendar('stats','{}');
- if stats->>'count'<>'1' or stats->>'total'<>'120000' or jsonb_array_length(stats->'works')<>2 or (select sum(booking_count) from age_statistics)<>1 then raise exception 'stats'; end if;
+ if stats->>'count'<>'1' or (stats->>'total')::numeric<>120000 or jsonb_array_length(stats->'works')<>2 or (select count(age_group) from booking_statistics)<>1 then raise exception 'stats'; end if;
  photo:=ref||jsonb_build_object('image',ed_calendar('attach',ref||'{"key":"test.jpg"}'));
  if ed_calendar('image',photo)<>'"test.jpg"' then raise exception 'image'; end if;
  perform ed_calendar('detach',photo);
  perform ed_calendar('save',ed_calendar('detail',ref)||'{"status":"CONFIRMED"}');
- if (select sum(booking_count) from age_statistics)<>0 then raise exception 'age'; end if;
+ if (select count(age_group) from booking_statistics)<>0 then raise exception 'age'; end if;
  perform ed_calendar('attach',ref||'{"key":"a.jpg"}');
  perform ed_calendar('attach',ref||'{"key":"b.jpg"}');
  begin
@@ -50,9 +50,31 @@ begin
  info:=ed_calendar('previewMonth','{"month":"2026-05"}');
  if info->>'photos'<>'3' or info->>'count'<>'3' then raise exception 'preview %',info; end if;
  perform ed_calendar('clearMonth',info||'{"month":"2026-05","confirm":"2026-05"}');
- if (select count(*) from appointments)<>1 or (select sum(booking_count) from age_statistics)<>1
+ if (select count(*) from appointments)<>1 or (select count(age_group) from booking_statistics)<>2
    or jsonb_array_length(ed_calendar('pendingPhotos','{"month":"2026-05"}'))<>3 then raise exception 'month clear'; end if;
  perform ed_calendar('removedPhotos','{"month":"2026-05","keys":["one.jpg","three.jpg"]}');
  if ed_calendar('pendingPhotos','{"month":"2026-05"}')<>'["two.jpg"]' then raise exception 'retry'; end if;
+ stats:=ed_calendar('stats','{"report":2}');
+ if stats->>'count'<>'2' or stats->>'tattoos'<>'4' then raise exception 'independent statistics %',stats; end if;
+ ref:=ed_calendar_write('save',payload||'{"currency":"USD","duration":85,"deposit":50.10,"total_price":300.55,"country":"AU","city":"Sydney","tattoos":[{"size_cm":10,"actual_price":300.55,"duration":55}]}');
+ info:=ed_calendar('detail',ref||'{"singleDuration":true}');
+ if info->>'duration' is distinct from '85' or info->'tattoos'->0->>'duration' is distinct from '55'
+    or info ? 'estimated_duration' or info ? 'actual_duration' or ref->>'minutes' is distinct from '85'
+    or (select minutes from booking_statistics where id=(ref->>'id')::uuid) is distinct from 85
+    then raise exception 'duration mismatch'; end if;
+ if info->>'city'<>'Sydney' or info->>'currency'<>'USD' or info->>'total_price'<>'300.55' then raise exception 'location or money'; end if;
+ perform ed_calendar_write('save',info||'{"city":"sydney","total_price":333.33}');
+ stats:=ed_calendar('stats','{"report":2,"country":"AU","city":"Sydney","currency":"USD","cuts":[10,12]}');
+ if stats->>'count'<>'1' or not stats->'bookings' @> '[{"k":"summary","total":333.33}]'::jsonb
+    or not stats->'groups' @> '[{"k":"size","label":"1","average":300.55,"minutes":55}]'::jsonb then raise exception 'group mismatch %',stats; end if;
+ perform ed_calendar_write('delete',ed_calendar('detail',ref));
+ if ed_calendar('stats','{"report":2,"currency":"USD"}')->>'count'<>'1' then raise exception 'retain deleted'; end if;
+ ref:=ed_calendar_write('save',payload);
+ perform ed_calendar_write('delete',ed_calendar('detail',ref)||'{"remove_stats":true}');
+ if ed_calendar('stats','{"report":2}')->>'count'<>'3' then raise exception 'optional removal'; end if;
+ begin
+   perform ed_calendar_write('save',payload||'{"total_price":3.15,"currency":"KRW"}');
+   raise exception 'fractional krw accepted';
+ exception when others then if sqlerrm<>'invalid' then raise;end if;end;
 end $$;
 rollback;

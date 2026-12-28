@@ -103,10 +103,35 @@ main:has(.planner) {
 }
 #editor {
   box-sizing: border-box;
-  width: min(38rem, 96vw);
-  max-height: 92dvh;
-  border: 1px solid #999;
-  border-radius: 0.6rem;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 1rem max(1rem, (100vw - 58rem) / 2)
+    max(2rem, env(safe-area-inset-bottom));
+  border: 0;
+  overscroll-behavior: contain;
+}
+html:has(#editor[open]) {
+  overflow: hidden;
+}
+#remove-option[hidden] {
+  display: none;
+}
+#remove-option input {
+  display: inline;
+  margin: 0;
+}
+#editor > .toolbar {
+  position: sticky;
+  top: -1rem;
+  padding: 0.75rem 0;
+  margin-top: 0;
+  background: Canvas;
+  z-index: 1;
 }
 #editor::backdrop {
   background: #0004;

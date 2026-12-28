@@ -37,5 +37,14 @@ export async function request(op: string, data: object) {
 export function kst() {
   return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
 }
-export const money = (n: number | null) =>
-  n == null ? "—" : n.toLocaleString("ko-KR") + "원";
+export type Currency = "KRW" | "USD";
+export function money(n: number | null, currency: Currency) {
+  if (n == null) return "—";
+  return currency === "USD"
+    ? "US$" +
+        n.toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })
+    : n.toLocaleString("ko-KR", { maximumFractionDigits: 0 }) + "원";
+}
