@@ -185,7 +185,8 @@ remove.onclick = async () => {
 };
 clear.onclick = () => {
   uploads.clear();
-  color.selectedIndex = quality.selectedIndex = 0;
+  color.selectedIndex = 0;
+  quality.selectedIndex = presets.findIndex((preset) => preset.isDefault);
   days.value = "14";
   file.value = caption.value = "";
   void prepare();

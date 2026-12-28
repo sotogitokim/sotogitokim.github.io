@@ -10,8 +10,8 @@ import { maxCaptionLength } from "../../../shared/club-card";
   <input type="file" accept="image/jpeg,image/png,image/webp" id="file" />
   <label for="quality">사진 화질</label>
   <select id="quality">
-    {presets.map(({ label }) => (
-      <option>{label}</option>
+    {presets.map(({ label, isDefault }) => (
+      <option selected={isDefault}>{label}</option>
     ))}
   </select>
   <label for="days">사진 보관 기간</label>
@@ -96,13 +96,13 @@ import { maxCaptionLength } from "../../../shared/club-card";
   /* Match TattooPhoto on the guest page, including its 8px body margins. */
   #preview,
   #line {
-    width: 24.8rem;
+    width: calc(24.8rem * 5 / 6);
     max-width: 100%;
   }
   @media (max-width: 48rem) {
     #preview,
     #line {
-      width: min(calc((100vw - 16px) * 0.85), 30.6rem);
+      width: calc(min((100vw - 16px) * 0.85, 30.6rem) * 5 / 6);
     }
   }
   img:not([src]) {
