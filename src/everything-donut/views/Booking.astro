@@ -1,5 +1,7 @@
 ---
 import "@fontsource/courier-prime/latin-400.css";
+import "@fontsource/roboto-mono/latin-700.css";
+import "../styles/club-flash.css";
 import { Image } from "astro:assets";
 import sample from "../assets/images/design_sample.PNG";
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -16,6 +18,31 @@ const { lang } = Astro.props;
 const { labels: t, choices } = booking[lang];
 const Guide = lang === "en" ? English : Korean;
 const OtherGuide = lang === "en" ? Korean : English;
+const consentSections = [
+  {
+    name: "personal",
+    title: "personalTitle",
+    body: [
+      "personalItems",
+      "personalPurpose",
+      "personalRetention",
+      "personalRefusal",
+    ],
+    agree: "personalAgree",
+  },
+  {
+    name: "sensitive",
+    title: "healthTitle",
+    body: ["healthPurpose", "healthRetention", "healthRefusal"],
+    agree: "healthAgree",
+  },
+  {
+    name: "photo",
+    title: "photoTitle",
+    body: ["photoPurpose", "photoRetention"],
+    agree: "photoAgree",
+  },
+] as const;
 const questions = ["health", "experience"] as const;
 ---
 
@@ -65,11 +92,16 @@ const questions = ["health", "experience"] as const;
         <fieldset>
           <legend>
             <span data-label={key}>{t[key]}</span>{" "}
-            <span class="required">*</span>
+            {key === "health" && <span class="required">*</span>}
           </legend>
           {Object.entries(choices[key]).map(([value, label]) => (
             <label>
-              <input type="radio" name={key} value={value} required />{" "}
+              <input
+                type="radio"
+                name={key}
+                value={value}
+                required={key === "health"}
+              />{" "}
               <span data-choice={key} data-value={value}>
                 {label}
               </span>{" "}
@@ -152,13 +184,43 @@ const questions = ["health", "experience"] as const;
         </label>
       </p>
       <hr />
-      <p class="confirmation">
-        <label>
-          <input type="checkbox" name="confirmed" required />{" "}
-          <span data-label="confirm">{t.confirm}</span>{" "}
-          <span class="required">*</span>
-        </label>
-      </p>
+      <div class="confirmation">
+        <p>
+          <label>
+            <input type="checkbox" name="adult" required />
+            <span data-label="adult">{t.adult}</span>
+            <span class="required">*</span>
+          </label>
+        </p>
+        <p>
+          <label>
+            <input
+              type="checkbox"
+              name="consents"
+              required
+              aria-haspopup="dialog"
+              aria-controls="consent-guide"
+            />
+            <span data-label="consents">{t.consents}</span>
+            <span class="required">*</span>
+          </label>
+          <button
+            id="view-consent"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="consent-guide"
+          >
+            <span data-label="viewConsent">{t.viewConsent}</span>
+          </button>
+        </p>
+        <p>
+          <label>
+            <input type="checkbox" name="confirmed" required />
+            <span data-label="confirm">{t.confirm}</span>{" "}
+            <span class="required">*</span>
+          </label>
+        </p>
+      </div>
       <details id="preview">
         <summary>
           [<span data-label="preview">{t.preview}</span>]
@@ -170,7 +232,7 @@ const questions = ["health", "experience"] as const;
           rows="16"
         ></textarea>
       </details>
-      <button class="bracket" type="button" id="copy" aria-disabled="true">
+      <button class="bracket" type="button" id="copy" data-incomplete="true">
         [<span data-label="copy">{t.copy}</span>]
       </button>
       <div role="status">
@@ -179,7 +241,7 @@ const questions = ["health", "experience"] as const;
         </span>
       </div>
       <p role="status" id="feedback"></p>
-      <p>
+      <p class="send-info">
         <span data-label="send">{t.send}</span>
         {[instagram, email].map(({ href, label }) => (
           <a
@@ -193,6 +255,70 @@ const questions = ["health", "experience"] as const;
         ))}
       </p>
     </form>
+    <dialog id="consent-guide" aria-labelledby="consent-title">
+      <form method="dialog">
+        <button class="close-guide" type="submit" autofocus>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20">
+            <path
+              d="M3 3 17 17M17 3 3 17"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+          </svg>
+          <span class="sr-only" data-label="close">
+            {t.close}
+          </span>
+        </button>
+      </form>
+      <h3 id="consent-title" data-label="consents">
+        {t.consents}
+      </h3>
+      <form id="consent-form" method="dialog" novalidate autocomplete="off">
+        {consentSections.map(({ name, title, body, agree }, index) => (
+          <section>
+            <strong>
+              0{index + 1}. <span data-label={title}>{t[title]}</span>
+            </strong>
+            {body.map((key) => (
+              <p data-label={key}>{t[key]}</p>
+            ))}
+            <label>
+              <input
+                type="checkbox"
+                name={name}
+                required={name !== "photo"}
+                aria-describedby={
+                  name !== "photo" ? name + "-warning" : undefined
+                }
+              />
+              <span data-label={agree}>{t[agree]}</span>
+              {name !== "photo" && <span class="required"> *</span>}
+            </label>
+            {name !== "photo" && (
+              <div
+                id={name + "-warning"}
+                class="field-warning"
+                role="status"
+                hidden
+              >
+                <span class="warning" data-label="requiredConsent">
+                  {t.requiredConsent}
+                </span>
+              </div>
+            )}
+          </section>
+        ))}
+        <div>
+          <label>
+            <input type="checkbox" name="agreeAll" />
+            <span data-label="agreeAll">{t.agreeAll}</span>
+          </label>
+        </div>
+        <button class="bracket" type="submit">
+          [<span data-label="applyConsent">{t.applyConsent}</span>]
+        </button>
+      </form>
+    </dialog>
     <dialog
       id="size-guide"
       aria-labelledby="size-guide-title"
@@ -256,6 +382,7 @@ const questions = ["health", "experience"] as const;
     clip-path: inset(50%);
   }
 
+  #consent-guide,
   #size-guide {
     box-sizing: border-box;
     width: min(26rem, 92vw);
@@ -264,6 +391,7 @@ const questions = ["health", "experience"] as const;
     border: 0;
   }
 
+  #consent-guide::backdrop,
   #size-guide::backdrop {
     background: rgb(0 0 0 / 25%);
   }
@@ -284,6 +412,7 @@ const questions = ["health", "experience"] as const;
     cursor: pointer;
   }
 
+  #consent-title,
   #size-guide-title {
     margin: 0 2rem 0 0;
   }
@@ -337,7 +466,15 @@ const questions = ["health", "experience"] as const;
     font-weight: 600;
   }
 
-  #guide :global(:is(h2, h3)),
+  #guide {
+    font-size: 0.9rem;
+  }
+
+  #guide :global(:is(h2, h3)) {
+    font-size: 1.35rem;
+    margin-block: 2.5rem 1rem;
+  }
+
   h2 {
     font-size: 1.5rem;
     margin-block: 2.5rem 1rem;
@@ -403,9 +540,9 @@ const questions = ["health", "experience"] as const;
     -webkit-text-fill-color: currentColor;
   }
 
-  #copy[aria-disabled="true"] {
+  #copy[data-incomplete="true"] {
     opacity: 1;
-    cursor: not-allowed;
+    cursor: pointer;
     transform: translateY(1px);
     box-shadow:
       inset 0 2px 3px #0005,
@@ -416,6 +553,80 @@ const questions = ["health", "experience"] as const;
   [data-label="send"],
   form :global(.warning) {
     font-family: Courier, "Courier New", "Courier Prime", var(--font-heading);
+  }
+
+  #booking .send-info {
+    margin-top: 3.5rem;
+  }
+
+  .confirmation,
+  #consent-guide,
+  #consent-guide button.bracket,
+  [data-label="privacy"] {
+    font-size: 0.8125rem;
+  }
+
+  #consent-guide {
+    line-height: 1.5;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  #consent-guide section {
+    margin-block: 1.25rem;
+  }
+
+  #consent-guide section + section {
+    margin-top: 1.875rem;
+  }
+
+  #consent-guide:lang(en) section strong {
+    font-weight: 700;
+    -webkit-text-stroke: 0.25px currentColor;
+  }
+
+  #consent-form label {
+    color: var(--color-royal-blue);
+  }
+
+  #consent-form label:has([name="agreeAll"]) {
+    color: var(--color-notice-red);
+  }
+
+  #booking .confirmation input {
+    font-size: inherit;
+  }
+
+  #booking .confirmation input,
+  #consent-form input {
+    margin-inline-end: 0.5rem;
+  }
+
+  #consent-guide section p {
+    margin-block: 0.5rem;
+  }
+
+  .confirmation {
+    margin-block: 1.25rem;
+  }
+
+  #booking .confirmation p {
+    margin: 0;
+  }
+
+  #booking .confirmation label {
+    margin-right: 0.4rem;
+  }
+
+  #view-consent {
+    padding: 0.4rem 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    cursor: pointer;
   }
 
   [data-label="privacy"],

@@ -1,9 +1,11 @@
-.club-label {
+.club-label,
+.copy-success {
   line-height: 1;
   color: var(--color-royal-blue);
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .copy-success,
   .club-link:not(:focus-visible) .club-label {
     animation: flash-fill 0.8s steps(1, end) infinite;
   }
