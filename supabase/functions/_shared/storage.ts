@@ -56,19 +56,9 @@ export async function r2(
   if (!policies[kind].active || !validKey(kind, key)) {
     throw new Failure(400, "object");
   }
-  const account = env("R2_ACCOUNT_ID"), bucket = env(policies[kind].secret);
-  if (!/^[a-f0-9]{32}$/i.test(account) || !/^[-a-z0-9]{3,63}$/.test(bucket)) {
-    throw new Failure(503, "configuration");
-  }
-  const client = new AwsClient({
-    accessKeyId: env("R2_ACCESS_KEY_ID"),
-    secretAccessKey: env("R2_SECRET_ACCESS_KEY"),
-    region: "auto",
-    service: "s3",
-    retries: 1,
-  });
+  const { client, base } = bucketClient(policies[kind].secret);
   const response = await client.fetch(
-    `https://${account}.r2.cloudflarestorage.com/${bucket}/${key}${
+    `${base}/${key}${
       revisions ? ".captions.json" : ""
     }`,
     {
@@ -100,4 +90,19 @@ export async function r2(
     throw new Failure(502, "storage");
   }
   return response;
+}
+
+export function bucketClient(secret: string) {
+  const account = env("R2_ACCOUNT_ID"), bucket = env(secret);
+  if (!/^[a-f0-9]{32}$/i.test(account) || !/^[-a-z0-9]{3,63}$/.test(bucket)) {
+    throw new Failure(503, "configuration");
+  }
+  const client = new AwsClient({
+    accessKeyId: env("R2_ACCESS_KEY_ID"),
+    secretAccessKey: env("R2_SECRET_ACCESS_KEY"),
+    region: "auto",
+    service: "s3",
+    retries: 1,
+  });
+  return { client, base: `https://${account}.r2.cloudflarestorage.com/${bucket}` };
 }

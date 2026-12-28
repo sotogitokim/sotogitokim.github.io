@@ -1,0 +1,2 @@
+id	appointment_id	tattoo_type	body_part	size_cm	style	estimated_price	actual_price	estimated_duration	actual_duration
+00000000-0000-4000-8000-000000000002	00000000-0000-4000-8000-000000000001	custom	arm	7.5	lettering	200000	200000	120	120

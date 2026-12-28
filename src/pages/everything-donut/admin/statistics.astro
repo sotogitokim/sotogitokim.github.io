@@ -1,0 +1,43 @@
+---
+import AdminLayout from "../../../admin/AdminLayout.astro";
+import "../../../admin/calendar.css";
+---
+
+<AdminLayout title="작업 통계">
+  <section class="planner">
+    <nav>
+      <a href="../">관리자 홈</a>
+      <a href="../calendar/">예약 캘린더</a>
+    </nav>
+    <h1>작업 통계</h1>
+    <form class="toolbar" id="period">
+      <label>
+        완료 월 시작
+        <input id="from" type="month" />
+      </label>
+      <label>
+        완료 월 끝<input id="to" type="month" />
+      </label>
+      <button>조회</button>
+      <button type="button" id="this-month">
+        이번 달
+      </button>
+      <button type="button" id="all">
+        전체 기간
+      </button>
+    </form>
+    <label>
+      크기 구간 경계 (cm)
+      <input id="bounds" value="5, 10, 12, 15, 20" />
+    </label>
+    <small>
+      쉼표로 구분해 입력하세요. 시작값은 포함하고 끝값은 제외해요. 이 기기에
+      저장됩니다.
+    </small>
+    <p id="summary" role="status"></p>
+    <div id="stats"></div>
+  </section>
+</AdminLayout>
+<script>
+  import "../../../admin/statistics";
+</script>

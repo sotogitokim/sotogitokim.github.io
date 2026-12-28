@@ -1,0 +1,1 @@
+id,booking_code,status,scheduled_at,estimated_duration,actual_duration,deposit,total_price,receipt_url,completed_at,delete_after,anonymized_at,created_at,updated_at

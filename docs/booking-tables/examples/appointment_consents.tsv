@@ -1,0 +1,2 @@
+appointment_id	adult_confirmed	personal_consent	health_consent	photo_consent	guide_confirmed	consent_date	consent_version
+00000000-0000-4000-8000-000000000001	true	true	true	false	true	2026-12-20	v1.0

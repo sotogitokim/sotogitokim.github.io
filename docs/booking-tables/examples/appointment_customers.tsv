@@ -1,0 +1,2 @@
+appointment_id	name	birth_date	health_status	health_detail	tattoo_experience	customer_request	private_memo
+00000000-0000-4000-8000-000000000001	TEST_ONLY	2000-01-01	false		true	TEST_ONLY	TEST_ONLY

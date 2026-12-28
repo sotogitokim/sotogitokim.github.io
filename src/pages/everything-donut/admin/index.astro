@@ -5,12 +5,17 @@ import AdminLayout from "../../../admin/AdminLayout.astro";
 <AdminLayout title="Everything Donut Admin">
   <h1 lang="en">Everything Donut Admin</h1>
   <form class="actions" target="_blank">
+    <button formaction="/everything-donut/admin/calendar/">예약 캘린더</button>
+    <button formaction="/everything-donut/admin/statistics/">작업 통계</button>
     <button formaction="/everything-donut/admin/receipt/">예약 확인서</button>
     <button formaction="/everything-donut/admin/welcome-to-everything-club-maker/">
       Welcome 사진·링크 만들기
     </button>
     <button formaction="/everything-donut/admin/after-linkhub/">
       모음 링크 만들기
+    </button>
+    <button formaction="/everything-donut/admin/booking-test/">
+      예약 DB · R2 연결 테스트
     </button>
   </form>
 </AdminLayout>

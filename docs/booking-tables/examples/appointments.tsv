@@ -1,0 +1,2 @@
+id	booking_code	status	scheduled_at	estimated_duration	actual_duration	deposit	total_price	receipt_url	completed_at	delete_after	anonymized_at	created_at	updated_at
+00000000-0000-4000-8000-000000000001	T9X82	COMPLETED	2026-12-28 14:00:00	120	120	50000	200000	https://example.invalid/receipt	2026-12-28 16:00:00	2027-01-28 16:00:00		2026-12-20 10:00:00	2026-12-28 16:00:00
