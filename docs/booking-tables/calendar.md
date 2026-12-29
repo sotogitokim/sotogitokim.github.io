@@ -3,7 +3,7 @@
 이미 예약 테이블 6개가 있는 프로젝트에서 진행한다. 기존 테이블과 데이터를 지우지 않는다.
 
 1. Supabase SQL Editor에서 [예약 관리 함수](../../supabase/migrations/20261228000200_calendar.sql), [저장·사진 삭제 함수](../../supabase/migrations/20261228000300_calendar_write.sql), [작업 지역과 통계](../../supabase/migrations/20261228000400_work_statistics.sql), [작업 시간 통합](../../supabase/migrations/20261228000500_single_duration.sql)을 순서대로 한 번씩 실행한다. 기존 설치에서는 아직 적용하지 않은 파일만 실행한다.
-2. 저장소 루트에서 `npx supabase functions deploy calendar --remote=sqhqqcmcizagglygdhlq`를 실행한다. 기존 관리자 인증과 R2_BOOKING_BUCKET 설정을 사용한다.
+2. 저장소 루트에서 `npx supabase functions deploy calendar --remote=tpvtawazozckceytfcbl`를 실행한다. 기존 관리자 인증과 R2_BOOKING_BUCKET 설정을 사용한다.
 3. `npm run dev`로 시작하고 관리자 홈에서 예약 캘린더를 연다. 가상 고객과 테스트 사진으로 추가, 날짜 변경, 완료, 통계, 완료 취소를 확인한다. 테스트가 끝나면 예약을 삭제하고 첨부 사진도 함께 삭제되는지 확인한다. 사진 삭제가 실패하면 해당 월에서 남은 사진 삭제를 재시도한다.
 4. 실제 고객을 등록하기 전에 아래 정기 삭제를 설정한다. GitHub Pages 반영은 기존 브랜치 배포 절차를 따른다.
 

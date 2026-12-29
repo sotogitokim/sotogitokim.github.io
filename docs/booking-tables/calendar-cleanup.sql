@@ -19,7 +19,7 @@ select cron.schedule('ed-calendar-db-expiry','*/15 * * * *',
 select cron.schedule('ed-calendar-photo-expiry','2,17,32,47 * * * *',
 $job$
 select net.http_post(
- url := 'https://sqhqqcmcizagglygdhlq.supabase.co/functions/v1/calendar?op=expire',
+ url := 'https://tpvtawazozckceytfcbl.supabase.co/functions/v1/calendar?op=expire',
  headers := jsonb_build_object('Content-Type','application/json','Authorization',
    'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name='calendar_service_role')),
  body := '{}'::jsonb, timeout_milliseconds := 60000

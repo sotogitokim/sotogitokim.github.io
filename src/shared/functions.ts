@@ -16,10 +16,10 @@ export function callFunction(
   const url = new URL(supabaseUrl + "/functions/v1/" + name);
   // Match this project's DB region without adding another CORS request header.
   if (
-    url.hostname === "sqhqqcmcizagglygdhlq.supabase.co" &&
+    url.hostname === "tpvtawazozckceytfcbl.supabase.co" &&
     (name === "admin-session" || name.startsWith("calendar?"))
   ) {
-    url.searchParams.set("forceFunctionRegion", "eu-west-1");
+    url.searchParams.set("forceFunctionRegion", "ap-northeast-2");
   }
   return fetch(url, {
     method: "POST",
