@@ -1,4 +1,4 @@
-import { adminToken } from "./auth";
+import { adminToken, finishQuery } from "./auth";
 import { callFunction } from "../shared/functions";
 const errors: Record<string, string> = {
   stale: "다른 화면에서 변경한 예약입니다. 다시 열어 주세요.",
@@ -11,13 +11,15 @@ const errors: Record<string, string> = {
   image: "사진 형식이나 해상도를 확인해 주세요.",
   size: "파일 또는 입력 내용이 너무 큽니다.",
 };
-export async function request(op: string, data: object) {
+export async function request(op: string, data: object, signal?: AbortSignal) {
   const token = await adminToken();
   if (!token) throw Error("다시 로그인해 주세요.");
   const res = await callFunction(
     "calendar?op=" + op,
     data instanceof Blob ? data : JSON.stringify(data),
     token,
+    {},
+    signal,
   ).catch(() => {
     throw Error(
       "캘린더 서버에 연결되지 않았습니다. 네트워크와 calendar 함수 배포를 확인해 주세요.",
@@ -32,6 +34,7 @@ export async function request(op: string, data: object) {
           : "calendar 함수 배포와 서버 연결을 확인해 주세요."),
     );
   }
+  if (op === "month" || op === "stats") finishQuery(true);
   return op === "image" ? res.blob() : res.json();
 }
 export function kst() {

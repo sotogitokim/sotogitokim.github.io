@@ -1,9 +1,10 @@
 import { request, money, kst, type Currency } from "./calendar-api";
+import { finishQuery } from "./auth";
 import { countryName, type Locations } from "./work-location";
 const input = (id: string) => document.getElementById(id) as HTMLInputElement;
 const from = input("from"),
-  to = input("to"),
-  bounds = input("bounds");
+  to = input("to");
+const cuts = [2, 4, 9, 15, 20, 30, 40, 50];
 const country = document.querySelector<HTMLSelectElement>("#country")!;
 const city = document.querySelector<HTMLSelectElement>("#city")!;
 const summary = document.getElementById("summary")!,
@@ -26,8 +27,8 @@ type Report = {
   groups: Group[];
   locations: Locations;
 };
-let locations: Locations = [],
-  seq = 0;
+let locations: Locations = [];
+let pending: { key: string; controller: AbortController } | undefined;
 function cities() {
   const selected = city.value;
   city.replaceChildren(new Option("전체 도시", ""));
@@ -75,7 +76,7 @@ function render(report: Report, cuts: number[]) {
     "완료 예약 " + report.count + "건 · 타투 " + report.tattoos + "개";
   if (!report.count) return;
   const sizeLabels = cuts.map((n, i) =>
-    i ? cuts[i - 1] + " ~ " + n + " cm" : n + " cm 미만",
+    i ? cuts[i - 1] + " ~ " + n + " cm" : "0 ~ " + n + " cm",
   );
   sizeLabels.push(cuts.at(-1) + " cm 이상");
   function label({ label, k }: Group) {
@@ -108,9 +109,8 @@ function render(report: Report, cuts: number[]) {
     country: "국가",
     city: "도시",
     age: "연령대",
-    experience: "타투 경험",
   };
-  const works = { size: "크기", part: "작업 부위", style: "스타일" };
+  const works = { size: "크기" };
   for (const { currency, minutes, priced } of summaries) {
     const info = document.createElement("h2");
     info.textContent =
@@ -121,6 +121,20 @@ function render(report: Report, cuts: number[]) {
       const groups = (b ? report.bookings : report.groups).filter(
         (g) => g.currency === currency && g.k === k,
       );
+      if (k === "size") {
+        for (const index of sizeLabels.keys()) {
+          if (!groups.some((g) => g.label === String(index)))
+            groups.push({
+              currency,
+              k,
+              label: String(index),
+              n: 0,
+              priced: 0,
+              average: null,
+              minutes: null,
+            });
+        }
+      }
       groups.sort((a, b) =>
         k === "size"
           ? Number(a.label ?? Infinity) - Number(b.label ?? Infinity)
@@ -147,46 +161,37 @@ function render(report: Report, cuts: number[]) {
   }
 }
 async function load() {
-  const id = ++seq;
-  const cuts = bounds.value.split(",").map(Number);
-  if (
-    cuts.length > 30 ||
-    cuts.some((v, i) => !Number.isFinite(v) || v <= (cuts[i - 1] ?? 0))
-  ) {
-    bounds.setCustomValidity("양수를 작은 순서대로 최대 30개 입력해 주세요.");
-    bounds.reportValidity();
-    return;
-  }
-  bounds.setCustomValidity("");
-  try {
-    localStorage.setItem("ed-size-bounds", bounds.value);
-  } catch {}
   stats.replaceChildren();
   if (from.value && to.value && from.value > to.value) {
+    pending?.controller.abort();
+    pending = undefined;
     summary.textContent = "시작 월이 끝 월보다 늦습니다.";
     return;
   }
+  const filters = {
+    report: 2,
+    from: from.value || null,
+    to: to.value || null,
+    country: country.value || null,
+    city: city.value || null,
+    currency: input("currency").value || null,
+    cuts,
+  };
+  const key = JSON.stringify(filters);
+  if (pending?.key === key) return;
+  pending?.controller.abort();
+  const controller = new AbortController();
+  pending = { key, controller };
   summary.textContent = "집계 중…";
   try {
-    const result = await request("stats", {
-      report: 2,
-      from: from.value || null,
-      to: to.value || null,
-      country: country.value || null,
-      city: city.value || null,
-      currency: input("currency").value || null,
-      cuts,
-    });
-    if (id === seq) render(result, cuts);
+    const result = await request("stats", filters, controller.signal);
+    if (!controller.signal.aborted) render(result, cuts);
   } catch (e) {
-    if (id === seq) summary.textContent = String(e);
+    if (!controller.signal.aborted) summary.textContent = String(e);
+  } finally {
+    if (!controller.signal.aborted) pending = undefined;
   }
 }
-try {
-  bounds.value = localStorage.getItem("ed-size-bounds") || bounds.value;
-} catch {}
-bounds.oninput = () => bounds.setCustomValidity("");
-bounds.onchange = () => void load();
 document.getElementById("period")!.onsubmit = (e) => {
   e.preventDefault();
   void load();
@@ -199,4 +204,4 @@ input("this-month").onclick = () => {
   from.value = to.value = kst().slice(0, 7);
   void load();
 };
-void load();
+void load().finally(() => finishQuery());

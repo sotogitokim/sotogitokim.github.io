@@ -2,13 +2,17 @@ import { endpoint, env, Failure } from "./http.ts";
 
 export function adminEndpoint(
   handler: (req: Request) => Response | Promise<Response>,
+  verifyRead?: (req: Request, token: string) => Promise<boolean>,
 ) {
   return endpoint(async (req) => {
     const authorization = req.headers.get("authorization") ?? "";
     if (!/^Bearer \S+$/i.test(authorization)) {
       throw new Failure(401, "unauthorized");
     }
-    // Supabase Auth verifies the access token. Never trust a locally decoded user ID.
+    if (verifyRead && await verifyRead(req, authorization.slice(7))) {
+      return handler(req);
+    }
+    // Writes and legacy signing keys always require live Auth verification.
     const keys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}");
     const apikey = keys.default || Object.values(keys)[0] ||
       env("SUPABASE_ANON_KEY");

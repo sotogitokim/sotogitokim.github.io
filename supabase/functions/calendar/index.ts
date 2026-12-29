@@ -1,7 +1,6 @@
 import { adminEndpoint } from "../_shared/auth.ts";
+import { verifyRead } from "./read-auth.ts";
 import { bytes, endpoint, env, Failure } from "../_shared/http.ts";
-import { uploadBody } from "../_shared/image.ts";
-import { bucketClient } from "../_shared/storage.ts";
 
 async function rpc(op: string, data: unknown) {
   const key = env("SUPABASE_SERVICE_ROLE_KEY");
@@ -39,6 +38,7 @@ async function object(
   if (!/^references\/[a-f0-9-]{36}\.jpg$/.test(key)) {
     throw new Failure(400, "image");
   }
+  const { bucketClient } = await import("../_shared/storage.ts");
   const { client, base } = bucketClient("R2_BOOKING_BUCKET");
   const res = await client.fetch(base + "/" + key, {
     method,
@@ -87,6 +87,7 @@ const admin = adminEndpoint(async (req) => {
   if (op === "upload") {
     const id = url.searchParams.get("id");
     if (!id || !/^[a-f0-9-]{36}$/.test(id)) throw new Failure(400, "invalid");
+    const { uploadBody } = await import("../_shared/image.ts");
     const body = await uploadBody(req);
     const key = "references/" + crypto.randomUUID() + ".jpg";
     await object(key, "PUT", body);
@@ -137,7 +138,7 @@ const admin = adminEndpoint(async (req) => {
     return Response.json(true);
   }
   return Response.json(await rpc(op, data));
-});
+}, verifyRead);
 
 // Scheduled invocation uses the project service-role token, never a browser key.
 const cleanup = endpoint(async (req) => {

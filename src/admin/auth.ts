@@ -18,6 +18,15 @@ export async function adminToken() {
   return session.data.session?.access_token;
 }
 
+// The first protected query can prove access without a separate session call.
+let resolveQuery: (allowed: boolean) => void;
+export const queryAccess = new Promise<boolean>((resolve) => {
+  resolveQuery = resolve;
+});
+export function finishQuery(allowed = false) {
+  resolveQuery(allowed);
+}
+
 export async function adminAccess() {
   try {
     const token = await adminToken();

@@ -8,6 +8,7 @@ const statuses = {
   COMPLETED: "완료",
   CANCELLED: "취소",
   NO_SHOW: "노쇼",
+  BLOCKED: "작업 불가",
 };
 const consents = {
   adult_confirmed: "만 19세 이상",
@@ -18,7 +19,7 @@ const consents = {
 };
 ---
 
-<AdminLayout title="예약 캘린더">
+<AdminLayout title="예약 캘린더" initialQuery>
   <section class="planner">
     <nav>
       <a href="../">관리자 홈</a>
@@ -44,7 +45,7 @@ const consents = {
       <input
         type="search"
         id="search"
-        placeholder="이달 이름 · 예약번호"
+        placeholder="이달 제목 · 이름 · 예약번호"
         aria-label="예약 검색"
       />
       <select id="filter" aria-label="상태 필터">
@@ -87,14 +88,18 @@ const consents = {
       </div>
       <form id="booking">
         <fieldset id="fields">
+          <label>
+            예약 제목 (선택, 최대 30자)
+            <input
+              name="title"
+              maxlength="30"
+              placeholder="캘린더에 표시할 제목"
+            />
+          </label>
           <div class="pair">
             <label>
               예약 날짜
               <input name="date" type="date" />
-            </label>
-            <label>
-              시간 (한국)
-              <input name="time" type="time" />
             </label>
             <label>
               상태
@@ -104,134 +109,184 @@ const consents = {
                 ))}
               </select>
             </label>
-            <label>
-              결제 통화
-              <select name="currency">
-                <option value="KRW">원화 (KRW)</option>
-                <option value="USD">미국 달러 (USD)</option>
-              </select>
-            </label>
-            <label>
-              작업 국가
-              <select name="country" id="country">
-                <option value="">미입력</option>
-              </select>
-            </label>
-            <label>
-              작업 도시
-              <input
-                name="city"
-                id="city"
-                list="cities"
-                maxlength="60"
-                placeholder="선택 또는 직접 입력"
-                autocomplete="off"
-              />
-            </label>
-            <datalist id="cities"></datalist>
-            <label>
-              예약금 (<span data-unit>원</span>)
-              <input name="deposit" type="number" min="0" />
-            </label>
-            <label>
-              최종 총액 (예약금 포함, <span data-unit>원</span>)
-              <input name="total_price" type="number" min="0" />
-            </label>
+          </div>
+          <label id="all-day-label" hidden>
+            <input type="checkbox" id="all-day" /> 하루 종일
+          </label>
+          <fieldset class="pair" id="timing">
+            {["시작", "종료"].map((label, i) => (
+              <label>
+                {label} 시간 (한국)
+                <input
+                  type="text"
+                  name={i ? "endTime" : "startTime"}
+                  inputmode="numeric"
+                  placeholder={i ? "15:00" : "13:00"}
+                  required={i === 0}
+                  maxlength="5"
+                  autocomplete="off"
+                  pattern="([01][0-9]|2[0-3]):?[0-5][0-9]"
+                  title="24시간 형식으로 입력해 주세요. 예: 1430 또는 14:30"
+                />
+              </label>
+            ))}
             <label>
               작업 시간 (분)
               <input name="duration" type="number" min="0" />
             </label>
-          </div>
-          <p id="retention"></p>
-          <h3>고객 정보</h3>
-          <div class="pair">
-            <label>
-              이름
-              <input name="name" maxlength="80" />
-            </label>
-            <label>
-              생년월일
-              <input name="birth_date" type="date" />
-            </label>
-            <label>
-              건강상 특이사항
-              <select name="health_status">
-                <option value="">선택</option>
-                <option value="true">있음</option>
-                <option value="false">없음</option>
-              </select>
-            </label>
-            <label>
-              타투 경험
-              <select name="tattoo_experience">
-                <option value="">미응답</option>
-                <option value="true">있음</option>
-                <option value="false">없음</option>
-              </select>
-            </label>
-          </div>
-          <label>
-            건강 관련 내용<textarea name="health_detail"></textarea>
-          </label>
-          <label>
-            요청 사항<textarea name="customer_request"></textarea>
-          </label>
-          <label>
-            개인 메모<textarea name="private_memo"></textarea>
-          </label>
-          <details id="consents">
-            <summary>예약 양식 동의 내역</summary>
-            <button type="button" id="select-consents">
-              모두 동의로 표시 (선택 사항인 사진 활용 포함)
-            </button>
-            {Object.entries(consents).map(([key, label]) => (
+            <small id="next-day"></small>
+          </fieldset>
+          <fieldset id="booking-only">
+            <div class="pair booking-location">
               <label>
-                <input type="checkbox" name={key} />
-                {label}
+                결제 통화
+                <select name="currency">
+                  <option value="KRW">원화 (KRW)</option>
+                  <option value="USD">미국 달러 (USD)</option>
+                </select>
               </label>
-            ))}
+              <label>
+                작업 국가
+                <select name="country" id="country">
+                  <option value="">미입력</option>
+                </select>
+              </label>
+              <label>
+                작업 도시
+                <input
+                  name="city"
+                  id="city"
+                  list="cities"
+                  maxlength="60"
+                  placeholder="선택 또는 직접 입력"
+                  autocomplete="off"
+                />
+              </label>
+              <datalist id="cities"></datalist>
+            </div>
             <div class="pair">
               <label>
-                동의 날짜
-                <input type="date" name="consent_date" />
+                예약금 (<span data-unit>원</span>)
+                <input
+                  name="deposit"
+                  type="text"
+                  inputmode="numeric"
+                  data-amount
+                />
               </label>
               <label>
-                버전
-                <input name="consent_version" value="v1.0" />
+                최종 총액 (예약금 포함, <span data-unit>원</span>)
+                <input
+                  name="total_price"
+                  type="text"
+                  inputmode="numeric"
+                  data-amount
+                />
               </label>
             </div>
-          </details>
-          <h3>타투</h3>
-          <div id="tattoos"></div>
-          <button type="button" id="more">
-            + 타투 추가
-          </button>
-          <h3>참고 사진</h3>
-          <div id="photos"></div>
-          <label>
-            저장 시 업로드
-            <input id="files" type="file" multiple accept="image/*" />
-          </label>
-          <div id="pending-photos"></div>
+            <p id="retention"></p>
+            <h3>고객 정보</h3>
+            <div class="pair">
+              <label>
+                이름
+                <input name="name" maxlength="80" />
+              </label>
+              <label>
+                생년월일
+                <input
+                  name="birth_date"
+                  type="text"
+                  inputmode="numeric"
+                  placeholder="예: 20000207"
+                  maxlength="8"
+                  pattern="[0-9]{8}"
+                />
+              </label>
+              <label>
+                건강상 특이사항
+                <select name="health_status">
+                  <option value="">선택</option>
+                  <option value="true">있음</option>
+                  <option value="false">없음</option>
+                </select>
+              </label>
+              <label>
+                타투 경험
+                <select name="tattoo_experience">
+                  <option value="">미응답</option>
+                  <option value="true">있음</option>
+                  <option value="false">없음</option>
+                </select>
+              </label>
+            </div>
+            <label>
+              건강 관련 내용<textarea name="health_detail"></textarea>
+            </label>
+            <label>
+              요청 사항<textarea name="customer_request"></textarea>
+            </label>
+            <label>
+              개인 메모<textarea name="private_memo"></textarea>
+            </label>
+            <details id="consents">
+              <summary>예약 양식 동의 내역</summary>
+              <button type="button" id="select-consents">
+                모두 동의로 표시 (선택 사항인 사진 활용 포함)
+              </button>
+              {Object.entries(consents).map(([key, label]) => (
+                <label>
+                  <input type="checkbox" name={key} />
+                  {label}
+                </label>
+              ))}
+              <div class="pair">
+                <label>
+                  동의 날짜
+                  <input type="date" name="consent_date" />
+                </label>
+                <label>
+                  버전
+                  <input name="consent_version" value="v1.0" />
+                </label>
+              </div>
+            </details>
+            <h3>타투</h3>
+            <div id="tattoos"></div>
+            <button type="button" id="more">
+              + 타투 추가
+            </button>
+            <h3>참고 사진</h3>
+            <div id="photos"></div>
+            <label>
+              저장 시 업로드
+              <input id="files" type="file" multiple accept="image/*" />
+            </label>
+            <div id="pending-photos"></div>
+          </fieldset>
         </fieldset>
         <label id="remove-option" hidden>
           <input type="checkbox" id="remove-stats" /> 예약 삭제 시 완료 통계도
           삭제
         </label>
         <p id="feedback" role="status"></p>
-        <div class="toolbar">
-          <button type="submit" id="save">
-            저장
-          </button>
-          <button id="complete" type="button">
-            작업 완료
-          </button>
-          <button id="make-receipt" type="submit">
-            예약확인서 만들기
-          </button>
-          <button type="button" id="remove">
-            예약 삭제
-          </button>
+        <small id="overlap" role="status"></small>
+        <div class="toolbar booking-actions">
+          <div>
+            <button type="submit" id="save">
+              저장
+            </button>
+            <button id="make-receipt" type="submit">
+              예약확인서
+            </button>
+          </div>
+          <div>
+            <button id="complete" type="button">
+              작업완료
+            </button>
+            <button type="button" id="remove">
+              예약삭제
+            </button>
+          </div>
         </div>
       </form>
     </dialog>
@@ -240,11 +295,16 @@ const consents = {
         <div class="pair">
           <label>
             작업 부위
-            <input name="body_part" list="parts" maxlength="60" />
+            <input name="body_part" maxlength="60" />
           </label>
           <label>
-            스타일
-            <input name="style" list="styles" maxlength="60" />
+            작업 스타일
+            <select name="style">
+              <option value="">선택</option>
+              {Object.values(choices.type).map((label) => (
+                <option value={label}>{label}</option>
+              ))}
+            </select>
           </label>
           <label>
             크기 (cm)
@@ -252,7 +312,12 @@ const consents = {
           </label>
           <label>
             개별 금액 (<span data-unit>원</span>)
-            <input name="actual_price" type="number" min="0" />
+            <input
+              name="actual_price"
+              type="text"
+              inputmode="numeric"
+              data-amount
+            />
           </label>
           <label>
             개별 작업 시간 (분)
@@ -262,25 +327,6 @@ const consents = {
         <button type="button">타투 삭제</button>
       </div>
     </template>
-    <datalist id="parts">
-      {["팔", "다리", "허벅지", "등", "손목", "어깨", "가슴", "발목"].map(
-        (x) => (
-          <option value={x} />
-        ),
-      )}
-    </datalist>
-    <datalist id="styles">
-      {[
-        ...Object.values(choices.type),
-        "레터링",
-        "그림",
-        "라인워크",
-        "블랙워크",
-        "컬러",
-      ].map((x) => (
-        <option value={x} />
-      ))}
-    </datalist>
   </section>
 </AdminLayout>
 <script>

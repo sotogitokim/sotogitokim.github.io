@@ -6,8 +6,9 @@ import "./admin.css";
 interface Props {
   title: string;
   login?: boolean;
+  initialQuery?: boolean;
 }
-const { title, login = false } = Astro.props;
+const { title, login = false, initialQuery = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -20,7 +21,16 @@ const { title, login = false } = Astro.props;
     <title>{title}</title>
   </head>
   <body>
-    <main hidden={!login} data-admin={!login || undefined}>
+    {!login && (
+      <p id="admin-loading" role="status">
+        불러오는 중…
+      </p>
+    )}
+    <main
+      hidden={!login}
+      data-admin={!login || undefined}
+      data-query={initialQuery || undefined}
+    >
       {!login && <AdminGate />}
       <slot />
     </main>

@@ -84,7 +84,7 @@ main:has(.planner) {
   text-overflow: ellipsis;
 }
 .planner .day [data-status="COMPLETED"] {
-  background: #dcf2e6;
+  background: #f5f5f5;
 }
 .planner .day [data-status="PENDING"] {
   background: #fff0cc;
@@ -150,10 +150,18 @@ html:has(#editor[open]) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 0.7rem;
 }
+#fields > label > input,
 .pair :is(input, select) {
   display: block;
   width: 100%;
   margin: 0.375rem 0;
+}
+.pair.booking-location {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 0.4rem;
+}
+.booking-location :is(label, input, select) {
+  min-width: 0;
 }
 .planner :is(details, .work, h3) {
   margin: 1rem 0;
@@ -163,9 +171,23 @@ html:has(#editor[open]) {
 .planner summary {
   cursor: pointer;
 }
-#photos {
+#more {
+  display: block;
+  margin-left: auto;
+}
+.booking-actions > div,
+#photos > div,
+#pending-photos > div {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.booking-actions > div:last-child {
+  margin-left: auto;
+}
+#photos,
+#pending-photos {
+  display: grid;
   gap: 0.6rem;
 }
 #photos img {
@@ -173,6 +195,14 @@ html:has(#editor[open]) {
   width: 7rem;
   height: 7rem;
   object-fit: contain;
+}
+#overlap {
+  display: block;
+  font-size: 0.82rem;
+  color: #bb1723;
+}
+#overlap:empty {
+  display: none;
 }
 #feedback,
 #remove {
@@ -222,11 +252,6 @@ html:has(#editor[open]) {
   margin: 0;
   flex: none;
 }
-#pending-photos {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
 #pending-photos img {
   display: block;
   width: 6rem;
@@ -236,4 +261,31 @@ html:has(#editor[open]) {
 #clear-month {
   margin-top: 2rem;
   color: #a32020;
+}
+
+.planner .day [data-status="BLOCKED"] {
+  background: #b71927;
+  color: white;
+}
+#booking-only,
+#timing {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+#timing[hidden],
+#all-day-label[hidden],
+#booking-only[hidden] {
+  display: none;
+}
+#all-day {
+  display: inline;
+  margin: 0;
+}
+#next-day {
+  align-self: center;
+}
+.day .block {
+  overflow-wrap: anywhere;
 }

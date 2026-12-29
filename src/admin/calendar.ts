@@ -1,6 +1,8 @@
 import { uploadPhotos } from "./calendar-upload";
+import { finishQuery } from "./auth";
+import { monthCache } from "./month-cache";
 import { initPlace, placeName, type Place } from "./work-location";
-import { kst, request, money, type Currency } from "./calendar-api";
+import { kst, request, type Currency } from "./calendar-api";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const form = $<HTMLFormElement>("booking"),
@@ -15,6 +17,7 @@ const statusLabel = (value: string) =>
   Array.from(filter.options).find((o) => o.value === value)?.text ?? value;
 const places = initPlace();
 type Entry = Place & {
+  title: string | null;
   id: string;
   name: string | null;
   code: string;
@@ -25,6 +28,7 @@ type Entry = Place & {
 };
 type Values = Record<string, string | boolean | number | null>;
 type Detail = Place & {
+  title: string | null;
   currency: Currency;
   id: string;
   booking_code: string;
@@ -46,7 +50,6 @@ type Detail = Place & {
 let rows: Entry[] = [],
   selected = kst(),
   current: Detail | undefined,
-  sequence = 0,
   opening = 0,
   busy = false,
   dirty = false;
@@ -61,7 +64,6 @@ function button(label: string, onClick: () => void) {
 function selectDay(day: string) {
   selected = day;
   render();
-  $("agenda").scrollIntoView({ block: "nearest" });
 }
 function render() {
   const grid = $("grid"),
@@ -76,7 +78,7 @@ function render() {
   const matches = rows.filter(
     (r) =>
       (!filter.value || filter.value === r.status) &&
-      (r.code + " " + (r.name || "")).toLowerCase().includes(query),
+      [r.code, r.name, r.title].join(" ").toLowerCase().includes(query),
   );
   const byDate = new Map<string, Entry[]>();
   for (const row of matches) {
@@ -104,7 +106,8 @@ function render() {
     };
     for (const r of byDate.get(date) ?? []) {
       const title = [
-        r.time,
+        rangeText(r),
+        r.title,
         r.name || r.code,
         r.name ? r.code : "",
         statusLabel(r.status),
@@ -113,17 +116,16 @@ function render() {
       ]
         .filter(Boolean)
         .join(" · ");
-      const block = button(r.time, () => {
-        selected = date;
-        render();
-        void openBooking(r.id);
-      });
+      const block = button(rangeText(r), () => selectDay(date));
       block.className = "block";
       block.dataset.status = r.status;
       block.title = title;
       block.setAttribute("aria-label", title);
       const name = document.createElement("span");
-      name.textContent = (r.name || r.code) + " · " + statusLabel(r.status);
+      name.textContent =
+        (r.title || r.name || (r.status === "BLOCKED" ? "작업 불가" : r.code)) +
+        " · " +
+        statusLabel(r.status);
       block.append(name);
       cell.append(block);
       if (date === selected)
@@ -136,32 +138,65 @@ function render() {
   $("notice").textContent = month.value + " · " + matches.length + "건";
 }
 let loadedMonth = "";
-async function load(date: string) {
-  loadedMonth = "";
-  const seq = ++sequence;
+const months = monthCache<Entry>();
+let pendingMonth: { key: string; controller: AbortController } | undefined;
+function cancelMonth() {
+  pendingMonth?.controller.abort();
+  pendingMonth = undefined;
+}
+async function load(
+  date: string,
+  mode: "move" | "refresh" | "initial" = "move",
+) {
+  const key = date.slice(0, 7);
   opening++;
-  if (selected.slice(0, 7) !== date.slice(0, 7)) {
+  if (selected.slice(0, 7) !== key) {
     retryPhotos.hidden = true;
     clearStatus.textContent = "";
   }
   selected = date;
-  month.value = date.slice(0, 7);
+  month.value = key;
+  if (pendingMonth?.key === key) return;
+  cancelMonth();
+  if (mode === "refresh") months.drop(key);
+  const cached = months.get(key);
+  if (cached) {
+    loadedMonth = key;
+    rows = cached;
+    render();
+    return;
+  }
+  loadedMonth = "";
   rows = [];
   render();
   $("notice").textContent = "불러오는 중…";
+  const controller = new AbortController();
+  pendingMonth = { key, controller };
+  const { signal } = controller;
   try {
-    const result = await request("month", {
-      month: month.value,
-    });
-    if (seq === sequence) {
-      loadedMonth = month.value;
+    // Coalesce rapid arrow taps before a billable request leaves the browser.
+    if (mode === "move") await new Promise((done) => setTimeout(done, 140));
+    if (signal.aborted) return;
+    const result = await request("month", { month: key }, signal);
+    if (!signal.aborted) {
+      loadedMonth = key;
+      months.set(key, result);
       rows = result;
       render();
     }
   } catch (e) {
-    if (seq === sequence) $("notice").textContent = String(e);
+    if (!signal.aborted) $("notice").textContent = String(e);
+  } finally {
+    if (!signal.aborted) pendingMonth = undefined;
   }
 }
+window.addEventListener("pagehide", () => {
+  months.clear();
+  cancelMonth();
+});
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted && !loadedMonth) void load(selected, "refresh");
+});
 const clearMonth = $<HTMLButtonElement>("clear-month"),
   retryPhotos = $<HTMLButtonElement>("retry-photos");
 const clearStatus = $("clear-status");
@@ -171,6 +206,7 @@ async function clearSelectedMonth(retry = false) {
   busy = true;
   clearMonth.disabled = retryPhotos.disabled = true;
   clearStatus.textContent = "대상 확인 중…";
+  let clearing = false;
   try {
     const preview = await request("previewMonth", { month: target });
     if (month.value !== target) return;
@@ -180,17 +216,6 @@ async function clearSelectedMonth(retry = false) {
     }
     let result;
     if (retry || !preview.count) {
-      if (
-        !confirm(
-          target +
-            " 삭제 대기 사진 " +
-            preview.pending +
-            "장을 다시 삭제할까요?",
-        )
-      ) {
-        clearStatus.textContent = "취소했습니다.";
-        return;
-      }
       result = await request("retryPhotos", { month: target });
     } else {
       const answer = prompt(
@@ -208,6 +233,7 @@ async function clearSelectedMonth(retry = false) {
         return;
       }
       clearStatus.textContent = "일정과 사진 삭제 중…";
+      clearing = true;
       result = await request("clearMonth", {
         month: target,
         revision: preview.revision,
@@ -229,7 +255,11 @@ async function clearSelectedMonth(retry = false) {
   } finally {
     busy = false;
     clearMonth.disabled = retryPhotos.disabled = false;
-    if (month.value === target) await load(selected);
+    if (clearing) {
+      months.drop(target);
+      if (pendingMonth?.key === target) cancelMonth();
+      if (month.value === target) await load(selected, "refresh");
+    }
   }
 }
 clearMonth.onclick = () => void clearSelectedMonth();
@@ -241,21 +271,55 @@ function shift(step: number) {
 $("prev").onclick = () => shift(-1);
 $("next").onclick = () => shift(1);
 $("today").onclick = () => void load(kst());
-$("refresh").onclick = () => void load(selected);
+$("refresh").onclick = () => void load(selected, "refresh");
 month.onchange = () => {
   if (month.value) void load(month.value + "-01");
   else month.value = selected.slice(0, 7);
 };
 search.oninput = filter.onchange = render;
 $("add").onclick = $("create").onclick = () => void openBooking();
+function formatAmount(input: HTMLInputElement) {
+  const raw = input.value.replaceAll(",", "");
+  const usd = field("currency").value === "USD";
+  const valid = (usd ? /^\d+(\.\d{0,2})?$/ : /^\d+$/).test(raw);
+  input.setCustomValidity(
+    !input.value || valid
+      ? ""
+      : usd
+        ? "달러는 소수점 둘째 자리까지 입력해 주세요."
+        : "원화는 0 이상의 정수로 입력해 주세요.",
+  );
+  if (!valid) return;
+  const [integer, fraction] = raw.split(".");
+  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const formatted = fraction === undefined ? grouped : grouped + "." + fraction;
+  if (formatted === input.value) return;
+  const before = input.value
+    .slice(0, input.selectionStart ?? input.value.length)
+    .replaceAll(",", "").length;
+  let cursor = 0;
+  for (let count = 0; count < before; cursor++) {
+    if (formatted[cursor] !== ",") count++;
+  }
+  input.value = formatted;
+  input.setSelectionRange(cursor, cursor);
+}
+function readValue(input: HTMLInputElement | HTMLSelectElement) {
+  const value = input.value.trim();
+  return (
+    (input.hasAttribute("data-amount") ? value.replaceAll(",", "") : value) ||
+    null
+  );
+}
 function amounts() {
   const usd = field("currency").value === "USD";
   for (const label of form.querySelectorAll("[data-unit]"))
     label.textContent = usd ? "USD" : "원";
   for (const input of form.querySelectorAll<HTMLInputElement>(
-    '[name="deposit"],[name="total_price"],[name="actual_price"]',
+    "[data-amount]",
   )) {
-    input.step = usd ? "0.01" : "1";
+    formatAmount(input);
+    input.oninput = () => formatAmount(input);
     input.inputMode = usd ? "decimal" : "numeric";
   }
 }
@@ -265,6 +329,14 @@ function work(values: Values = {}) {
     "work",
   ).content.firstElementChild!.cloneNode(true) as HTMLElement;
   node.dataset.id = String(values.id ?? "");
+  const style = node.querySelector("select")!;
+  const savedStyle = String(values.style ?? "");
+  if (
+    savedStyle &&
+    !Array.from(style.options).some((o) => o.value === savedStyle)
+  )
+    style.add(new Option(savedStyle + " (기존)", savedStyle));
+  style.value = savedStyle;
   for (const input of node.querySelectorAll("input"))
     input.value = String(
       values[input.name === "duration_work" ? "duration" : input.name] ?? "",
@@ -343,7 +415,7 @@ function showPhoto(image: string, id: string, seq: number) {
   wrapper.append(
     view,
     button("사진 삭제", async () => {
-      if (busy || !confirm("이 사진을 R2에서 바로 삭제할까요?")) return;
+      if (busy) return;
       busy = true;
       try {
         await request("detach", { id, image });
@@ -357,8 +429,8 @@ function showPhoto(image: string, id: string, seq: number) {
   );
 }
 const basic = [
+  "title",
   "date",
-  "time",
   "status",
   "currency",
   "duration",
@@ -383,6 +455,156 @@ const consents = [
   "consent_date",
   "consent_version",
 ];
+const allDay = $<HTMLInputElement>("all-day");
+const blocked = () => field("status").value === "BLOCKED";
+const start = field("startTime");
+const finish = field("endTime");
+const normalizeTime = (value: string) =>
+  value.replace(/^(\d{2})(\d{2})$/, "$1:$2");
+const startTime = () => normalizeTime(start.value);
+function mins(time: string) {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+}
+function clock(minutes: number) {
+  return [Math.floor(minutes / 60) % 24, minutes % 60]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+}
+function rangeText(r: Pick<Entry, "status" | "time" | "minutes">) {
+  if (!r.minutes) return r.time;
+  if (r.status === "BLOCKED" && r.time === "00:00" && r.minutes === 1440)
+    return "종일";
+  const end = mins(r.time) + r.minutes;
+  return r.time + "~" + (end >= 1440 ? "다음날 " : "") + clock(end);
+}
+function syncEnd() {
+  if (!start.value || !start.validity.valid) return;
+  const duration = Number(field("duration").value);
+  const end = mins(startTime()) + duration;
+  finish.value = duration > 0 ? clock(end) : "";
+  $("next-day").textContent = duration > 0 && end >= 1440 ? "다음날 종료" : "";
+}
+function syncDuration() {
+  if (!finish.validity.valid || !start.value || !start.validity.valid) return;
+  const diff = mins(normalizeTime(finish.value)) - mins(startTime());
+  field("duration").value = finish.value
+    ? String(diff > 0 ? diff : 1440 + diff)
+    : "";
+  $("next-day").textContent = finish.value && diff <= 0 ? "다음날 종료" : "";
+}
+const warning = $("overlap");
+const inactive = (status: string) =>
+  status === "CANCELLED" || status === "NO_SHOW";
+const atMinute = (date: string, time: string) =>
+  Date.parse(date) / 60000 + mins(time);
+let overlapTimer = 0;
+const checking = new Set<string>();
+function showOverlap() {
+  clearTimeout(overlapTimer);
+  warning.textContent = "";
+  const date = field("date").value;
+  const day = blocked() && allDay.checked;
+  if (
+    !date ||
+    inactive(field("status").value) ||
+    (!day && (!start.value || !start.validity.valid || !finish.validity.valid))
+  )
+    return;
+  const from = atMinute(date, day ? "00:00" : startTime());
+  const until =
+    from + (day ? 1440 : Math.max(1, Number(field("duration").value)));
+  if (!Number.isFinite(new Date(until * 60000).getTime())) return;
+  const monthAt = (minute: number) =>
+    new Date(minute * 60000).toISOString().slice(0, 7);
+  const keys = new Set([
+    monthAt(from),
+    monthAt(from - 1440),
+    monthAt(until - 1),
+  ]);
+  const conflicts = [];
+  const missing: string[] = [];
+  for (const key of keys) {
+    const list = key === loadedMonth ? rows : months.get(key);
+    if (!list && !checking.has(key)) missing.push(key);
+    for (const r of list ?? []) {
+      if (r.id === current?.id || inactive(r.status)) continue;
+      const other = atMinute(r.date, r.time);
+      if (other < until && from < other + Math.max(1, r.minutes ?? 0))
+        conflicts.push(
+          [r.date, rangeText(r), r.title, statusLabel(r.status)]
+            .filter(Boolean)
+            .join(" · "),
+        );
+    }
+  }
+  if (conflicts.length)
+    warning.textContent = conflicts.join(" / ") + " 일정과 겹칩니다.";
+  if (missing.length) {
+    const seq = opening;
+    overlapTimer = window.setTimeout(async () => {
+      if (seq !== opening || busy) return;
+      missing.forEach((key) => checking.add(key));
+      try {
+        await Promise.all(
+          missing.map(async (key) => {
+            const entries = await request("month", { month: key });
+            if (seq === opening && !busy) months.set(key, entries);
+          }),
+        );
+        if (seq === opening && !busy) showOverlap();
+      } catch {
+        // Saving remains available when another month's schedule is offline.
+      } finally {
+        missing.forEach((key) => checking.delete(key));
+      }
+    }, 300);
+  }
+}
+for (const control of [
+  start,
+  finish,
+  allDay,
+  field("status"),
+  field("date"),
+  field("duration"),
+]) {
+  control.addEventListener("input", showOverlap);
+  control.addEventListener("change", showOverlap);
+}
+function syncMode() {
+  const block = blocked();
+  const day = block && allDay.checked;
+  for (const [id, hide] of [
+    ["booking-only", block],
+    ["timing", day],
+  ] as const) {
+    const group = $<HTMLFieldSetElement>(id);
+    group.disabled = group.hidden = hide;
+  }
+  $("all-day-label").hidden = !block;
+  field("duration").required = block && !day;
+  field("duration").min = block ? "1" : "0";
+  field("duration").max = block ? "1440" : "";
+  $("complete").hidden =
+    block || !!current?.locked || current?.status === "COMPLETED";
+  $("make-receipt").hidden = block;
+  $("remove").textContent = block ? "일정삭제" : "예약삭제";
+  $("title").textContent = block
+    ? "작업 불가"
+    : current
+      ? "예약 " + current.booking_code
+      : "예약 추가";
+}
+field("status").onchange = allDay.onchange = syncMode;
+start.oninput = field("duration").oninput = syncEnd;
+finish.oninput = syncDuration;
+for (const input of [start, finish]) {
+  input.onblur = () => {
+    if (input.validity.valid) input.value = normalizeTime(input.value);
+  };
+  input.onfocus = () => input.select();
+}
 async function openBooking(id?: string) {
   if (busy) return;
   const seq = ++opening;
@@ -403,15 +625,12 @@ async function openBooking(id?: string) {
     $("remove").hidden = !data || data.locked;
     $("remove-option").hidden = data?.status !== "COMPLETED" || data.locked;
     places.show(data ?? { country: "KR", city: "서울" });
-    receiptButton.textContent = data
-      ? "예약확인서 만들기"
-      : "저장 후 예약확인서 만들기";
     $("save").hidden = !!data?.locked;
     $("complete").hidden = !!data?.locked || data?.status === "COMPLETED";
     field("date").value = selected;
-    field("time").value = "13:00";
+    start.value = data?.time ?? "13:00";
     field("status").value = "CONFIRMED";
-    field("birth_date").max = kst();
+    birth.setCustomValidity("");
     $("retention").textContent = data?.locked
       ? "보관 기한이 지난 예약입니다."
       : data?.delete_after
@@ -430,14 +649,24 @@ async function openBooking(id?: string) {
         if (field(key).type === "checkbox") field(key).checked = value === true;
         else field(key).value = String(value ?? "");
       }
+      birth.value = birth.value.replaceAll("-", "");
       data.images.forEach((image) => showPhoto(image, data.id, seq));
     }
     if (data?.tattoos.length) data.tattoos.forEach(work);
     else work();
+    allDay.checked =
+      blocked() && data?.time === "00:00" && data.duration === 1440;
+    for (const option of form.querySelectorAll<HTMLOptionElement>(
+      '[name="status"] option',
+    ))
+      option.disabled = !!data && (option.value === "BLOCKED") !== blocked();
+    syncMode();
+    syncEnd();
     amounts();
     calendarScroll = window.scrollY;
     history.pushState({ ...history.state, bookingEditor: true }, "");
     dialog.showModal();
+    showOverlap();
     dialog.scrollTop = 0;
   } catch (e) {
     if (seq === opening) $("notice").textContent = String(e);
@@ -456,7 +685,6 @@ $("select-consents").onclick = () => {
 const receiptButton = $<HTMLButtonElement>("make-receipt");
 function markDirty() {
   dirty = true;
-  receiptButton.textContent = "저장 후 예약확인서 만들기";
 }
 form.oninput = (event) => {
   if (event.target !== $("remove-stats")) markDirty();
@@ -464,7 +692,7 @@ form.oninput = (event) => {
 let calendarScroll = 0;
 function close(fromHistory = false) {
   if (!dialog.open) return;
-  if (busy || (dirty && !confirm("저장하지 않은 변경사항을 버릴까요?"))) {
+  if (busy) {
     if (fromHistory)
       history.pushState({ ...history.state, bookingEditor: true }, "");
     return;
@@ -490,9 +718,7 @@ function values(keys: readonly string[]) {
   return Object.fromEntries(
     keys.map((k) => [
       k,
-      field(k).type === "checkbox"
-        ? field(k).checked
-        : field(k).value.trim() || null,
+      field(k).type === "checkbox" ? field(k).checked : readValue(field(k)),
     ]),
   );
 }
@@ -501,34 +727,55 @@ function receiptUrl(
   date: string,
   time: string,
   total: number | null,
-  currency: Currency,
 ) {
   const hash = new URLSearchParams({
     code,
     date: date.replaceAll("-", "/") + ", " + time,
-    price: total == null ? "" : money(total, currency),
+    price: total == null ? "" : total.toLocaleString("en-US"),
   });
   return new URL("../receipt/#" + hash, location.href).href;
 }
 async function updateMonth(entry: Entry) {
   search.value = filter.value = "";
-  if (loadedMonth !== entry.date.slice(0, 7)) return load(entry.date);
+  if (loadedMonth !== entry.date.slice(0, 7)) {
+    months.drop(loadedMonth);
+    cancelMonth();
+    return load(entry.date, "refresh");
+  }
   selected = entry.date;
   rows = rows.filter((r) => r.id !== entry.id);
   rows.push(entry);
   rows.sort(
     (a, b) => a.time.localeCompare(b.time) || a.code.localeCompare(b.code),
   );
+  months.update(loadedMonth, rows);
   render();
 }
 function lock(value: boolean) {
   busy = value;
   form.inert = value;
 }
+const birth = field("birth_date");
+birth.oninput = () => birth.setCustomValidity("");
 form.onsubmit = async (e) => {
   e.preventDefault();
   if (busy) return;
-  const makeReceipt = e.submitter === receiptButton;
+  const dob = birth.value.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
+  if (
+    !blocked() &&
+    dob &&
+    (!isFinite(Date.parse(dob)) ||
+      dob.startsWith("0000") ||
+      new Date(dob).toISOString().slice(0, 10) !== dob ||
+      dob > kst())
+  ) {
+    birth.setCustomValidity(
+      "실제 생년월일을 8자리로 입력해 주세요. 예: 20000207",
+    );
+    birth.reportValidity();
+    return;
+  }
+  const makeReceipt = !blocked() && e.submitter === receiptButton;
   const fallback = $<HTMLAnchorElement>("receipt-fallback");
   fallback.hidden = true;
   const tab = makeReceipt ? window.open("about:blank", "_blank") : null;
@@ -550,7 +797,6 @@ form.onsubmit = async (e) => {
         current.date,
         current.time,
         current.total_price,
-        current.currency,
       ),
     );
     if (!tab) close();
@@ -562,25 +808,44 @@ form.onsubmit = async (e) => {
     (node) => ({
       id: node.dataset.id || null,
       ...Object.fromEntries(
-        Array.from(node.querySelectorAll("input"), (input) => [
-          input.name === "duration_work" ? "duration" : input.name,
-          input.value.trim() || null,
-        ]),
+        Array.from(
+          node.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+            "input, select",
+          ),
+          (input) => [
+            input.name === "duration_work" ? "duration" : input.name,
+            readValue(input),
+          ],
+        ),
       ),
     }),
   );
-  const payload = {
+  const day = blocked() && allDay.checked;
+  const time = day ? "00:00" : startTime();
+  const base = {
     id: current?.id,
     updated_at: current?.updated_at,
-    ...values(basic),
-    ...values(["country", "city"]),
-    scheduled_at: date + "T" + (field("time").value || "13:00") + "+09:00",
-    customer: values(customer),
-    consent: values(consents),
-    tattoos: tattoos.filter((t) =>
-      Object.entries(t).some(([key, value]) => key !== "id" && value != null),
-    ),
+    scheduled_at: date + "T" + time + "+09:00",
   };
+  const payload = blocked()
+    ? {
+        ...base,
+        status: "BLOCKED",
+        title: field("title").value.trim(),
+        duration: day ? 1440 : Number(field("duration").value),
+      }
+    : {
+        ...base,
+        ...values(basic),
+        ...values(["country", "city"]),
+        customer: { ...values(customer), birth_date: dob || null },
+        consent: values(consents),
+        tattoos: tattoos.filter((t) =>
+          Object.entries(t).some(
+            ([key, value]) => key !== "id" && value != null,
+          ),
+        ),
+      };
   lock(true);
   $("feedback").textContent = "저장 중…";
   try {
@@ -590,6 +855,7 @@ form.onsubmit = async (e) => {
       $("feedback").textContent =
         "사진 업로드 " + count + " / " + pending.length;
     };
+    if (blocked()) pending = [];
     if (pending.length) progress(0);
     const failed = await uploadPhotos(saved.id, pending, progress);
     dirty = false;
@@ -604,13 +870,7 @@ form.onsubmit = async (e) => {
         failed.map((file) => file.name).join(", ");
     } else if (makeReceipt) {
       sendReceipt(
-        receiptUrl(
-          saved.code,
-          saved.date,
-          saved.time,
-          saved.total_price,
-          saved.currency,
-        ),
+        receiptUrl(saved.code, saved.date, saved.time, saved.total_price),
       );
     }
   } catch (e) {
@@ -621,10 +881,7 @@ form.onsubmit = async (e) => {
   }
 };
 $("complete").onclick = () => {
-  if (
-    form.reportValidity() &&
-    confirm("지금 작업 완료로 기록하고 통계에 반영할까요?")
-  ) {
+  if (form.reportValidity()) {
     field("status").value = "COMPLETED";
     markDirty();
     form.requestSubmit();
@@ -634,16 +891,7 @@ $("remove").onclick = async () => {
   const remove_stats =
     current?.status === "COMPLETED" &&
     $<HTMLInputElement>("remove-stats").checked;
-  if (
-    !current ||
-    busy ||
-    !confirm(
-      remove_stats
-        ? "예약과 첨부 사진, 완료 통계까지 영구 삭제할까요?"
-        : "예약과 첨부 사진을 삭제할까요? 완료 통계는 유지합니다.",
-    )
-  )
-    return;
+  if (!current || busy) return;
   lock(true);
   try {
     $("feedback").textContent = "예약과 첨부 사진 삭제 중…";
@@ -654,6 +902,7 @@ $("remove").onclick = async () => {
       remove_stats,
     });
     rows = rows.filter((row) => row.id !== id);
+    months.update(loadedMonth, rows);
     dirty = false;
     lock(false);
     close();
@@ -671,4 +920,4 @@ $("remove").onclick = async () => {
     lock(false);
   }
 };
-void load(selected);
+void load(selected, "initial").finally(() => finishQuery());
