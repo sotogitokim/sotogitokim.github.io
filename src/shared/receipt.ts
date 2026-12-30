@@ -10,6 +10,7 @@ export interface Quote {
 }
 
 export interface Receipt {
+  code?: string;
   date: string;
   tattoos: Quote[];
   price: string;
@@ -48,9 +49,9 @@ function unwrapTransport(raw: string) {
   return raw;
 }
 
-export function encodeReceipt({ date, tattoos, price, notice }: Receipt) {
+export function encodeReceipt({ code, date, tattoos, price, notice }: Receipt) {
   const groups = [
-    [date, price, notice],
+    code ? [date, price, notice, code] : [date, price, notice],
     ...tattoos.map(({ formula, duration, extras }) => [
       formula,
       duration,
@@ -58,7 +59,7 @@ export function encodeReceipt({ date, tattoos, price, notice }: Receipt) {
     ]),
   ];
   return (
-    "v7." +
+    (code ? "v8." : "v7.") +
     groups.map((group) => group.map(encodeField).join("~")).join("!") +
     "!x"
   );
@@ -66,7 +67,8 @@ export function encodeReceipt({ date, tattoos, price, notice }: Receipt) {
 
 function decodeCompact(raw: string) {
   const legacy = raw.startsWith("v3.");
-  const current = raw.startsWith("v7.");
+  const numbered = raw.startsWith("v8.");
+  const current = numbered || raw.startsWith("v7.");
   if (current) raw = unwrapTransport(raw);
   const multiline = current || raw.startsWith("v6.");
   const space = multiline || raw.startsWith("v5.") ? "_" : "+";
@@ -80,7 +82,8 @@ function decodeCompact(raw: string) {
   if (!raw.endsWith("!x")) return null;
   const [header, ...rows] = raw.slice(3, -2).split("!");
   const fields = header.split("~").map(decodeField);
-  if (fields.length !== 3) return null;
+  if (fields.length !== (numbered ? 4 : 3)) return null;
+  if (numbered && !/^[A-Z0-9]{5}$/.test(fields[3])) return null;
   const [date, price, originalNotice] = fields;
   // Only recover double-escaped Markdown heading markers in old v6 notes.
   const notice = raw.startsWith("v6.")
@@ -98,7 +101,14 @@ function decodeCompact(raw: string) {
       extras.push({ operator: pairs[i], formula: pairs[i + 1] });
     tattoos.push({ formula, duration, extras });
   }
-  return { date, price, notice, tattoos, markdown: true };
+  return {
+    date,
+    price,
+    notice,
+    tattoos,
+    ...(numbered && { code: fields[3] }),
+    markdown: true,
+  };
 }
 
 function legacyReceipt(
@@ -138,7 +148,7 @@ export function decodeReceipt(
     );
   }
   try {
-    if (/^v[34567]\./.test(raw)) return decodeCompact(raw);
+    if (/^v[345678]\./.test(raw)) return decodeCompact(raw);
     if (!/^v[12]\.[A-Za-z0-9_-]+$/.test(raw)) return null;
     const values: unknown = JSON.parse(fromBase64url(raw.slice(3)));
     if (raw.startsWith("v1.")) {

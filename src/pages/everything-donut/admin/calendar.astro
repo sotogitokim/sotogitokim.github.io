@@ -1,0 +1,437 @@
+---
+import { choices } from "../../../everything-donut/i18n/ko/booking";
+import AdminLayout from "../../../admin/AdminLayout.astro";
+import "../../../admin/calendar.css";
+const statuses = {
+  PENDING: "대기",
+  CONFIRMED: "확정",
+  DESIGN_PENDING: "도안 제작 전",
+  DESIGN_REVISION: "도안 수정",
+  DESIGN_FINISHED: "도안 제작 완성",
+  COMPLETED: "완료",
+  CANCELLED: "취소",
+  NO_SHOW: "노쇼",
+};
+const consents = {
+  adult_confirmed: "만 19세 이상",
+  personal_consent: "개인정보 동의",
+  health_consent: "건강정보 동의",
+  guide_confirmed: "예약 안내 확인",
+  photo_consent: "사진 촬영 및 활용 동의 (선택)",
+};
+---
+
+<AdminLayout title="예약 캘린더" initialQuery>
+  <section class="planner">
+    <nav>
+      <a href="../">관리자 홈</a>
+      <a href="../statistics/">작업 통계</a>
+      <a href="../receipt/" target="_blank" rel="noopener">
+        예약확인서 만들기
+      </a>
+    </nav>
+    <h1>예약 캘린더</h1>
+    <div class="toolbar">
+      <button id="prev" aria-label="이전 달">
+        ‹
+      </button>
+      <input type="month" id="month" aria-label="조회 월" />
+      <button id="next" aria-label="다음 달">
+        ›
+      </button>
+      <button id="today">오늘</button>
+      <button id="refresh">새로고침</button>
+      <button id="create">+ 예약 추가</button>
+      <button id="create-event">+ 게스트워크 추가하기</button>
+    </div>
+    <div class="toolbar">
+      <input
+        type="search"
+        id="search"
+        placeholder="이달 제목 · 이름 · 예약번호"
+        aria-label="예약 검색"
+      />
+      <select id="filter" aria-label="상태 필터">
+        <option value="">전체 보기</option>
+        {Object.entries(statuses).map(([key, label]) => (
+          <option value={key}>{label}</option>
+        ))}
+        <optgroup label="일정">
+          <option value="GUEST_WORK">게스트워크</option>
+          <option value="HOLIDAY">휴일</option>
+        </optgroup>
+      </select>
+    </div>
+    <a id="receipt-fallback" target="_blank" rel="noopener" hidden>
+      저장한 예약확인서 새 탭에서 열기
+    </a>
+    <p id="notice" role="status"></p>
+    <div class="week">
+      {["일", "월", "화", "수", "목", "금", "토"].map((day) => (
+        <span>{day}</span>
+      ))}
+    </div>
+    <div id="grid"></div>
+    <section id="agenda">
+      <div class="toolbar">
+        <h2 id="date-title"></h2>
+        <button id="add">+ 이 날짜에 추가</button>
+      </div>
+      <div id="entries"></div>
+    </section>
+    <button id="clear-month" type="button">
+      이달 예약·사진 전체 삭제
+    </button>
+    <p role="status" id="clear-status"></p>
+    <button id="retry-photos" hidden type="button">
+      남은 사진 삭제 재시도
+    </button>
+    <dialog id="event-dialog" aria-labelledby="event-heading">
+      <form id="event-form">
+        <div class="toolbar">
+          <h2 id="event-heading">게스트워크 · 휴일</h2>
+          <button type="button" id="event-close" aria-label="일정 닫기">
+            ×
+          </button>
+        </div>
+        <label>
+          일정 유형
+          <select name="kind">
+            <option value="GUEST_WORK">게스트워크</option>
+            <option value="HOLIDAY">휴일</option>
+          </select>
+        </label>
+        <fieldset id="event-place" class="pair">
+          <label>
+            국가
+            <select id="event-country" name="country" required>
+              <option value="">선택</option>
+            </select>
+          </label>
+          <label>
+            도시
+            <input
+              id="event-city"
+              name="city"
+              list="event-cities"
+              maxlength="60"
+              required
+            />
+          </label>
+          <datalist id="event-cities"></datalist>
+        </fieldset>
+        <label id="holiday-title">
+          휴일 제목 (선택)
+          <input name="label" maxlength="30" />
+        </label>
+        <label>
+          <input type="checkbox" name="whole" /> 하루 종일
+        </label>
+        {["시작", "종료"].map((label, i) => (
+          <div class="pair">
+            <label>
+              {label}일<input required type="date" name={i ? "to" : "from"} />
+            </label>
+            <label>
+              {label} 시간 (한국)
+              <input
+                required
+                type="text"
+                name={i ? "finish" : "begin"}
+                inputmode="numeric"
+                placeholder="13:00"
+                maxlength="5"
+                pattern="([01][0-9]|2[0-3]):?[0-5][0-9]"
+              />
+            </label>
+          </div>
+        ))}
+        <label>
+          메모 (선택)
+          <textarea name="memo" rows="3" autocomplete="off"></textarea>
+        </label>
+        <p id="event-error" role="status"></p>
+        <div class="toolbar">
+          <button>저장</button>
+          <button id="event-delete" type="button">
+            일정 삭제
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="editor" aria-labelledby="title">
+      <div class="toolbar">
+        <button
+          id="paste-toggle"
+          type="button"
+          aria-controls="paste-panel"
+          aria-expanded="false"
+        >
+          예약 양식 붙여넣기
+        </button>
+        <button id="close" type="button" aria-label="예약 상세 닫기">
+          ×
+        </button>
+      </div>
+      <div id="paste-panel" hidden>
+        <textarea
+          id="paste-text"
+          rows="3"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="고객 예약 양식"
+          placeholder="한글 또는 영문 예약 양식을 여기에 붙여넣으세요."
+        ></textarea>
+        <small>
+          고객 정보, 요청 사항, 동의 내역과 타투 정보를 바꿉니다. 저장 전에
+          확인해 주세요.
+        </small>
+        <button type="button" id="paste-apply">
+          자동 채우기
+        </button>
+      </div>
+      <div id="paste-status" role="status"></div>
+      <form id="booking">
+        <fieldset id="fields">
+          <h2 id="title">예약 추가</h2>
+          <label>
+            예약 제목 (선택, 최대 30자)
+            <input
+              name="title"
+              maxlength="30"
+              placeholder="캘린더에 표시할 제목"
+            />
+          </label>
+          <div class="pair">
+            <label>
+              예약 날짜
+              <input name="date" type="date" />
+            </label>
+            <label>
+              상태
+              <select name="status">
+                {Object.entries(statuses).map(([key, label]) => (
+                  <option value={key}>{label}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <fieldset class="pair" id="timing">
+            {["시작", "종료"].map((label, i) => (
+              <label>
+                {label} 시간 (한국)
+                <input
+                  type="text"
+                  name={i ? "endTime" : "startTime"}
+                  inputmode="numeric"
+                  placeholder={i ? "15:00" : "13:00"}
+                  required={i === 0}
+                  maxlength="5"
+                  autocomplete="off"
+                  pattern="([01][0-9]|2[0-3]):?[0-5][0-9]"
+                  title="24시간 형식으로 입력해 주세요. 예: 1430 또는 14:30"
+                />
+              </label>
+            ))}
+            <label>
+              작업 시간 (분)
+              <input name="duration" type="number" min="0" />
+            </label>
+            <small id="next-day"></small>
+          </fieldset>
+          <fieldset id="booking-only">
+            <div class="pair booking-location">
+              <label>
+                결제 통화
+                <select name="currency">
+                  <option value="KRW">원화 (KRW)</option>
+                  <option value="USD">미국 달러 (USD)</option>
+                </select>
+              </label>
+              <label>
+                작업 국가
+                <select name="country" id="country">
+                  <option value="">미입력</option>
+                </select>
+              </label>
+              <label>
+                작업 도시
+                <input
+                  name="city"
+                  id="city"
+                  list="cities"
+                  maxlength="60"
+                  placeholder="선택 또는 직접 입력"
+                  autocomplete="off"
+                />
+              </label>
+              <datalist id="cities"></datalist>
+            </div>
+            <div class="pair">
+              <label>
+                예약금 (<span data-unit>원</span>)
+                <input
+                  name="deposit"
+                  type="text"
+                  inputmode="numeric"
+                  data-amount
+                />
+              </label>
+              <label>
+                최종 총액 (예약금 포함, <span data-unit>원</span>)
+                <input
+                  name="total_price"
+                  type="text"
+                  inputmode="numeric"
+                  data-amount
+                />
+              </label>
+            </div>
+            <p id="retention"></p>
+            <h3>고객 정보</h3>
+            <div class="pair">
+              <label>
+                이름
+                <input name="name" maxlength="80" />
+              </label>
+              <label>
+                생년월일
+                <input
+                  name="birth_date"
+                  type="text"
+                  inputmode="numeric"
+                  placeholder="예: 20000207"
+                  maxlength="8"
+                  pattern="[0-9]{8}"
+                />
+              </label>
+              <label>
+                건강상 특이사항
+                <select name="health_status">
+                  <option value="">선택</option>
+                  <option value="true">있음</option>
+                  <option value="false">없음</option>
+                </select>
+              </label>
+              <label>
+                타투 경험
+                <select name="tattoo_experience">
+                  <option value="">미응답</option>
+                  <option value="true">있음</option>
+                  <option value="false">없음</option>
+                </select>
+              </label>
+            </div>
+            <label>
+              건강 관련 내용<textarea name="health_detail"></textarea>
+            </label>
+            <label>
+              요청 사항<textarea name="customer_request"></textarea>
+            </label>
+            <label>
+              개인 메모<textarea name="private_memo"></textarea>
+            </label>
+            <details id="consents">
+              <summary>예약 양식 동의 내역</summary>
+              <button type="button" id="select-consents">
+                모두 동의로 표시 (선택 사항인 사진 활용 포함)
+              </button>
+              {Object.entries(consents).map(([key, label]) => (
+                <label>
+                  <input type="checkbox" name={key} />
+                  {label}
+                </label>
+              ))}
+              <div class="pair">
+                <label>
+                  동의 날짜
+                  <input type="date" name="consent_date" />
+                </label>
+                <label>
+                  버전
+                  <input name="consent_version" value="v1.0" />
+                </label>
+              </div>
+            </details>
+            <h3>타투</h3>
+            <div id="tattoos"></div>
+            <button type="button" id="more">
+              + 타투 추가
+            </button>
+            <h3>참고 사진</h3>
+            <div id="photos"></div>
+            <label>
+              저장 시 업로드
+              <input id="files" type="file" multiple accept="image/*" />
+            </label>
+            <div id="pending-photos"></div>
+          </fieldset>
+        </fieldset>
+        <label id="remove-option" hidden>
+          <input type="checkbox" id="remove-stats" /> 예약 삭제 시 완료 통계도
+          삭제
+        </label>
+        <p id="feedback" role="status"></p>
+        <small id="overlap" role="status"></small>
+        <div class="toolbar booking-actions">
+          <div>
+            <button type="submit" id="save">
+              저장
+            </button>
+            <button id="make-receipt" type="submit">
+              예약확인서
+            </button>
+          </div>
+          <div>
+            <button id="complete" type="button">
+              작업완료
+            </button>
+            <button type="button" id="remove">
+              예약삭제
+            </button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+    <template id="work">
+      <div class="work">
+        <div class="pair">
+          <label>
+            작업 부위
+            <input name="body_part" maxlength="60" />
+          </label>
+          <label>
+            작업 스타일
+            <select name="style">
+              <option value="">선택</option>
+              {Object.values(choices.type).map((label) => (
+                <option value={label}>{label}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            크기 (cm)
+            <input name="size_cm" type="number" min="0.01" step="0.01" />
+          </label>
+          <label>
+            개별 금액 (<span data-unit>원</span>)
+            <input
+              name="actual_price"
+              type="text"
+              inputmode="numeric"
+              data-amount
+            />
+          </label>
+          <label>
+            개별 작업 시간 (분)
+            <input name="duration_work" type="number" min="0" />
+          </label>
+        </div>
+        <button type="button">타투 삭제</button>
+      </div>
+    </template>
+  </section>
+</AdminLayout>
+<script>
+  import "../../../admin/calendar";
+</script>

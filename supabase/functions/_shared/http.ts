@@ -29,6 +29,7 @@ export function endpoint(handler: (req: Request) => Promise<Response>) {
     headers.set("X-Content-Type-Options", "nosniff");
     headers.set("Access-Control-Allow-Origin", "*");
     headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+    if (req.method === "OPTIONS") headers.set("Access-Control-Max-Age", "600");
     headers.set(
       "Access-Control-Allow-Headers",
       "authorization, apikey, content-type, x-image-type, x-days, x-caption",

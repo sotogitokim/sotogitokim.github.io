@@ -6,8 +6,51 @@ export const labels = {
   splitMessage: "메시지를 추가로 나눠 보내 주세요.",
   duplicateDate: "희망 예약 날짜가 중복되었습니다.",
   lengthWarning: "최대 {n}자까지 입력할 수 있습니다.",
-  privacy:
-    "* 표시는 필수입니다. 입력한 내용은 사이트에 저장되거나 전송되지 않습니다.",
+  privacy: "* 표시는 필수입니다.",
+  adult: "만 19세 이상입니다.",
+  adultWarning: "만 19세 이상인지 확인해 주세요.",
+  underage: "만 19세 이상만 예약할 수 있습니다.",
+  consents: "개인정보 및 작업 관련 동의사항",
+  viewConsent: "자세히 보기",
+  consentWarning: "자세히 보기에서 필수 동의사항을 확인해 주세요.",
+  requiredConsent: "이 항목에 동의해야 예약 양식을 복사할 수 있습니다.",
+  agreeAll: "모두 동의하기",
+  applyConsent: "확인",
+  personalTitle: "예약 정보 수집 및 이용",
+  personalItems:
+    "수집 항목은 성명, 생년월일, 예약 일정, 타투 경험 여부, 작업 부위·크기, 요청 사항 및 참고 이미지입니다.",
+  personalPurpose:
+    "Everything Donut은 예약 상담과 일정 관리, 연령 확인, 도안 준비, 작업 및 사후관리를 위해 이 정보를 이용합니다. 확정된 예약은 직접 운영하는 일정 관리 시스템에 기록합니다.",
+  personalRetention:
+    "이름, 생년월일, 참고 이미지 등 개인을 식별할 수 있는 정보는 작업 완료 후 최대 1개월 이내에 삭제합니다. 취소 또는 미예약 시에는 취소일 또는 상담 종료일부터 최대 1개월 이내에 삭제합니다.",
+  personalRefusal:
+    "동의를 거부할 수 있으나, 예약에 필요한 정보를 제공하지 않으면 예약이 제한될 수 있습니다.",
+  personalAgree: "개인정보 수집 및 이용에 동의합니다.",
+  healthTitle: "건강정보 수집 및 이용 (민감정보)",
+  healthPurpose:
+    "안전한 작업을 위해 피부질환, 알레르기 등 타투 작업에 영향을 줄 수 있는 건강 상태를 확인합니다. 해당 정보는 작업 가능 여부 확인과 작업 안전 및 사후관리에만 이용합니다.",
+  healthRetention:
+    "건강정보는 목적을 달성하면 바로 삭제하며, 작업 완료 후 최대 1개월을 넘겨 보관하지 않습니다. 취소 또는 미예약 시에는 취소 또는 상담 종료 시 삭제합니다.",
+  healthRefusal:
+    "동의를 거부할 수 있으나, 안전한 작업이 어렵다고 판단되는 경우 예약이 제한될 수 있습니다.",
+  healthAgree: "건강정보(민감정보) 수집 및 이용에 동의합니다.",
+  photoTitle: "작업 사진 촬영 및 활용",
+  photoPurpose:
+    "작업 완료 후 촬영한 타투 사진은 Everything Donut의 작품 기록 및 포트폴리오 목적으로 공식 SNS와 웹사이트에 게시될 수 있습니다.",
+  photoRetention:
+    "사진은 포트폴리오 운영 종료 또는 동의 철회 시까지 보관합니다.",
+  photoAgree: "작업 사진 촬영 및 활용에 동의합니다. (선택)",
+  consentHeading: "동의 사항",
+  adultRecord: "만 19세 이상 여부",
+  personalRecord: "개인정보 수집 및 이용",
+  healthRecord: "건강정보 수집 및 이용",
+  guideRecord: "예약 안내사항",
+  consentDate: "동의 일자",
+  consentVersion: "동의서 버전",
+  agreed: "동의",
+  declined: "미동의",
+  checked: "확인",
+  unchecked: "미확인",
   noScript: "양식을 작성하고 복사하려면 JavaScript를 켜 주세요.",
   customer: "고객 정보",
   detail: "상세 내용 (선택)",
@@ -42,7 +85,7 @@ export const labels = {
   description: "디자인 설명 및 요청사항",
   none: "없음",
   undecided: "미정",
-  confirm: "예약 전 안내사항을 확인하였습니다.",
+  confirm: "위 예약 안내사항을 모두 확인하였습니다.",
   title: "예약 양식",
   preview: "작성 내용 미리보기",
   copy: "예약 양식 복사하기",

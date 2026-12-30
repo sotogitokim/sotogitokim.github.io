@@ -1,6 +1,9 @@
 export const presets = [
-  { label: "iPhone 5s", quality: 0.9, original: false },
-  { label: "원본 화소 수", quality: 0.95, original: true },
+  { label: "옛날 디카 (VGA)", quality: 0.65, maxWidth: 640 },
+  { label: "iPhone 1세대", quality: 0.8, maxWidth: 1600 },
+  { label: "iPhone 4", quality: 0.85, maxWidth: 2592 },
+  { label: "iPhone 5s", quality: 0.9, maxWidth: 3264, isDefault: true },
+  { label: "원본 화소 수", quality: 0.95, maxWidth: null },
 ];
 
 export async function preparePhoto(
@@ -23,9 +26,9 @@ export async function preparePhoto(
       h = image.naturalHeight;
     // Stretch the whole photo to the card frame before encoding it.
     const units = Math.max(1, Math.round(Math.sqrt((w * h) / 12)));
-    if (preset.original && units > 1152)
+    if (preset.maxWidth === null && units > 1152)
       throw new Error("resolution");
-    const size = preset.original ? units : Math.min(units, 816);
+    const size = preset.maxWidth === null ? units : Math.min(units, preset.maxWidth / 4);
     const canvas = document.createElement("canvas");
     canvas.width = 4 * size;
     canvas.height = 3 * size;

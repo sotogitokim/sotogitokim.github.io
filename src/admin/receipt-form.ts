@@ -13,6 +13,14 @@ const limit = form.querySelector<HTMLInputElement>("#limit")!;
 const lengthLabel = form.querySelector<HTMLOutputElement>("#length")!;
 const create = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
 
+// Only prefill the three public fields. Never load a customer record here.
+const defaults = new URLSearchParams(location.hash.slice(1));
+for (const key of ["code", "date", "price"]) {
+  const input = form.elements.namedItem(key) as
+    HTMLInputElement | HTMLTextAreaElement;
+  if (defaults.has(key)) input.value = defaults.get(key)!;
+}
+
 function refresh() {
   result.hidden = true;
   link.removeAttribute("href");
@@ -94,6 +102,9 @@ function receiptUrl() {
   const data = new FormData(form);
   const url = new URL(confirmationPath("en"), location.origin);
   const fragment = encodeReceipt({
+    code: String(data.get("code") ?? "")
+      .trim()
+      .toUpperCase(),
     date: String(data.get("date") ?? ""),
     price: String(data.get("price") ?? ""),
     notice: String(data.get("notice") ?? ""),

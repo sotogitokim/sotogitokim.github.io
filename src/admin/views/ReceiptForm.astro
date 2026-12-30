@@ -6,12 +6,21 @@ import AdminLayout from "../AdminLayout.astro";
   <h1 lang="en">Receipt</h1>
   <form id="receipt" autocomplete="off" method="dialog">
     <label>
+      Booking Number
+      <input
+        name="code"
+        maxlength="5"
+        pattern="[A-Za-z0-9]{5}"
+        autocapitalize="characters"
+      />
+    </label>
+    <label>
       Appointment Date &amp; Time
       <textarea
         cols="40"
         name="date"
         rows="1"
-        placeholder="2026.12.24 · 14:00"
+        placeholder="2026/12/13, 14:00"
       ></textarea>
     </label>
     <h2>작업 가격</h2>

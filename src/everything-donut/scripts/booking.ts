@@ -1,3 +1,4 @@
+import { setupConsent } from "./booking-consent";
 import { localDate, setupDates } from "./booking-calendar";
 import { booking } from "../i18n/booking";
 let lang =
@@ -20,9 +21,7 @@ const notes = form.querySelector<HTMLTextAreaElement>('[name="notes"]')!;
 let lastRequest = notes;
 const warnings = new Map<Field, HTMLElement>();
 let warningId = 0;
-const confirmation =
-  form.querySelector<HTMLInputElement>('[name="confirmed"]')!;
-let showConfirmationWarning = false;
+const consent = setupConsent(form, update);
 
 function showWarnings(messages: Map<Field, string>) {
   for (const [field, warning] of warnings) {
@@ -94,6 +93,8 @@ function update() {
   const problems = new Map<Field, string>();
   const data = new FormData(form);
   const read = (key: string) => String(data.get(key) ?? "").trim();
+  const latestBirthYear = Number(today.slice(0, 4)) - 19;
+  const latestBirth = latestBirthYear + today.slice(5).replace("-", "");
   const name = read("name"),
     birth = read("birth");
   let missing = !name || !birth;
@@ -101,6 +102,11 @@ function update() {
     problems.set(
       form.querySelector<HTMLInputElement>('[name="birth"]')!,
       t.birthError,
+    );
+  else if (birth && birth > latestBirth)
+    problems.set(
+      form.querySelector<HTMLInputElement>('[name="birth"]')!,
+      t.underage,
     );
   const lines = [
     "[Everything Donut — " + t.title + "]",
@@ -111,9 +117,9 @@ function update() {
   ];
   for (const key of ["health", "experience"] as const) {
     const value = read(key);
-    if (!value) missing = true;
+    if (key === "health" && !value) missing = true;
     const options: Record<string, string> = choices[key];
-    let answer = options[value] ?? "";
+    let answer = options[value] ?? t.skip;
     if (key === "health") {
       const label = form.querySelector<HTMLLabelElement>(
         `[data-detail="${key}"]`,
@@ -152,13 +158,10 @@ function update() {
     lines.push("", details, t.description + ": " + (description || t.none));
   });
   lines.push("", t.notes, read("notes") || t.none);
-  if (confirmation.checked) {
-    showConfirmationWarning = false;
-    lines.push("", t.confirm);
-    summary.push("", t.confirm);
-  } else if (showConfirmationWarning) {
-    problems.set(confirmation, t.check);
-  }
+  const review = consent.review(t);
+  for (const [field, warning] of review.warnings) problems.set(field, warning);
+  lines.push(...review.lines);
+  summary.push(...review.lines);
   message.value = lines.join("\n");
   for (const field of form.querySelectorAll<Field>("[maxlength]:enabled")) {
     if (
@@ -183,8 +186,8 @@ function update() {
     );
   }
   showWarnings(new Map([...notices, ...problems]));
-  copy.ariaDisabled = String(
-    !confirmation.checked || missing || problems.size > 0,
+  copy.dataset.incomplete = String(
+    !review.complete || missing || problems.size > 0,
   );
   return summary;
 }
@@ -274,12 +277,16 @@ form.querySelector("#add")!.addEventListener("click", () => {
   row.querySelector("legend")!.focus();
 });
 const sizeGuide = document.querySelector<HTMLDialogElement>("#size-guide")!;
-sizeGuide.addEventListener("click", (event) => {
-  if (event.target !== sizeGuide) return;
-  const { left, right, top, bottom } = sizeGuide.getBoundingClientRect();
-  const { clientX: x, clientY: y } = event;
-  if (x < left || x > right || y < top || y > bottom) sizeGuide.close();
-});
+document
+  .querySelectorAll<HTMLDialogElement>("#size-guide, #consent-guide")
+  .forEach((dialog) => {
+    dialog.addEventListener("click", (event) => {
+      if (event.target !== dialog) return;
+      const { left, right, top, bottom } = dialog.getBoundingClientRect();
+      const { clientX: x, clientY: y } = event;
+      if (x < left || x > right || y < top || y > bottom) dialog.close();
+    });
+  });
 list.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
   if (event.target.closest(".size-help")) {
@@ -297,10 +304,19 @@ list.addEventListener("click", (event) => {
   neighbor?.querySelector("legend")?.focus();
 });
 copy.addEventListener("click", async () => {
-  showConfirmationWarning = !confirmation.checked;
+  consent.attempt();
   const summary = update();
-  if (showConfirmationWarning) confirmation.focus();
-  if (copy.ariaDisabled === "true") return;
+  if (copy.dataset.incomplete === "true") {
+    const first =
+      form.querySelector<HTMLElement>(".confirmation input:not(:checked)") ??
+      form.querySelector<HTMLElement>(
+        'input[name="birth"][aria-describedby]',
+      ) ??
+      form.querySelector<HTMLElement>("input:required:invalid");
+    first?.focus();
+    first?.scrollIntoView({ block: "center" });
+    return;
+  }
   const original = message.value;
   const shortened = original.length > dmWarningThreshold;
   const text = shortened ? summary.join("\n") : original;
@@ -311,7 +327,11 @@ copy.addEventListener("click", async () => {
       const warning = warnings.get(lastRequest);
       if (warning) warning.hidden = true;
       dmWarning.hidden = false;
-    } else feedback.textContent = t.copied;
+    }
+    const success = document.createElement("span");
+    success.className = "copy-success";
+    success.textContent = t.copied;
+    feedback.replaceChildren(success);
   } catch {
     if (message.value !== original) return;
     message.value = text;

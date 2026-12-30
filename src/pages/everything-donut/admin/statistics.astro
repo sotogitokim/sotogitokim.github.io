@@ -1,0 +1,55 @@
+---
+import AdminLayout from "../../../admin/AdminLayout.astro";
+import "../../../admin/calendar.css";
+---
+
+<AdminLayout title="작업 통계" initialQuery>
+  <section class="planner">
+    <nav>
+      <a href="../">관리자 홈</a>
+      <a href="../calendar/">예약 캘린더</a>
+    </nav>
+    <h1>작업 통계</h1>
+    <form class="toolbar" id="period">
+      <label>
+        완료 월 시작
+        <input id="from" type="month" />
+      </label>
+      <label>
+        완료 월 끝<input id="to" type="month" />
+      </label>
+      <label>
+        국가
+        <select id="country">
+          <option value="">전체 국가</option>
+        </select>
+      </label>
+      <label>
+        도시
+        <select id="city" disabled>
+          <option value="">전체 도시</option>
+        </select>
+      </label>
+      <label>
+        통화
+        <select id="currency">
+          <option value="">전체 통화</option>
+          <option value="KRW">원화</option>
+          <option value="USD">미국 달러</option>
+        </select>
+      </label>
+      <button>조회</button>
+      <button type="button" id="this-month">
+        이번 달
+      </button>
+      <button type="button" id="all">
+        전체 기간
+      </button>
+    </form>
+    <p id="summary" role="status"></p>
+    <div id="stats"></div>
+  </section>
+</AdminLayout>
+<script>
+  import "../../../admin/statistics";
+</script>

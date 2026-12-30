@@ -1,0 +1,67 @@
+---
+import AdminLayout from "../../../admin/AdminLayout.astro";
+---
+
+<AdminLayout title="예약 DB · R2 연결 테스트">
+  <h1>예약 DB · R2 연결 테스트</h1>
+  <p>
+    예약 데이터는 가져오지 않습니다. R2에는 작은 테스트 파일 하나를 썼다가
+    삭제합니다.
+  </p>
+  <button type="button" id="run-test">
+    연결 테스트
+  </button>
+  <p role="status" id="test-status"></p>
+  <h2>Supabase · 테이블 조회 권한</h2>
+  <ul id="db-results"></ul>
+  <h2>R2 · everything-donut-booking</h2>
+  <ul id="r2-results"></ul>
+  <a href="/everything-donut/admin/">관리자 홈</a>
+</AdminLayout>
+<script>
+  import { adminToken } from "../../../admin/auth";
+  import { callFunction } from "../../../shared/functions";
+  const run = document.querySelector<HTMLButtonElement>("#run-test")!;
+  const status = document.querySelector("#test-status")!;
+  const db = document.querySelector("#db-results")!;
+  const r2 = document.querySelector("#r2-results")!;
+  function show(list: Element, rows: [string, string][]) {
+    for (const [name, outcome] of rows) {
+      const item = document.createElement("li");
+      item.textContent = name + " · " + outcome;
+      list.append(item);
+    }
+    return rows.every(([, value]) => value === "성공");
+  }
+  run.onclick = async () => {
+    run.disabled = true;
+    db.replaceChildren();
+    r2.replaceChildren();
+    status.textContent = "확인 중…";
+    try {
+      const token = await adminToken();
+      const res = token && (await callFunction("booking-test", null, token));
+      if (!res || res.status === 401 || res.status === 403) {
+        status.textContent = "관리자로 다시 로그인해 주세요.";
+      } else if (!res.ok) {
+        status.textContent =
+          res.status === 404
+            ? "booking-test 함수 배포를 확인해 주세요."
+            : "서버 오류 (HTTP " + res.status + ")";
+      } else {
+        const data = await res.json();
+        const dbOK = show(db, data.db);
+        const r2OK = show(r2, data.r2);
+        status.textContent =
+          dbOK && r2OK
+            ? "모든 검사에 성공했습니다."
+            : "아래에서 실패한 항목을 확인해 주세요.";
+      }
+    } catch {
+      status.textContent =
+        "서버 연결과 booking-test 함수 배포를 확인해 주세요.";
+    } finally {
+      run.disabled = false;
+    }
+  };
+</script>

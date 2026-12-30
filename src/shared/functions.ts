@@ -9,12 +9,22 @@ export function callFunction(
   body: BodyInit | null,
   token?: string,
   headers: Record<string, string> = {},
+  signal?: AbortSignal,
 ) {
   if (!supabaseUrl || !publicKey)
     throw new Error("Supabase configuration missing");
-  return fetch(supabaseUrl + "/functions/v1/" + name, {
+  const url = new URL(supabaseUrl + "/functions/v1/" + name);
+  // Match this project's DB region without adding another CORS request header.
+  if (
+    url.hostname === "tpvtawazozckceytfcbl.supabase.co" &&
+    (name === "admin-session" || name.startsWith("calendar?"))
+  ) {
+    url.searchParams.set("forceFunctionRegion", "ap-northeast-2");
+  }
+  return fetch(url, {
     method: "POST",
     body,
+    signal,
     cache: "no-store",
     credentials: "omit",
     referrerPolicy: "no-referrer",

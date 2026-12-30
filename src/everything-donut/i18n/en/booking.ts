@@ -22,12 +22,58 @@ export const labels: typeof Korean.labels = {
   description: "Design description and requests",
   none: "None",
   undecided: "Undecided",
-  confirm: "I have read the information above.",
+  confirm: "I have read all the booking information above.",
   preview: "Preview my booking form",
   copy: "Copy booking form",
   copied: "Copied.",
   fallback: "Copy failed. Select and copy the text in the preview.",
-  privacy: "* Required. This site does not store or send your answers.",
+  privacy: "* Required.",
+  adult: "I am 19 or older.",
+  adultWarning: "Please confirm that you are 19 or older.",
+  underage: "You must be 19 or older to book.",
+  consents: "Privacy and tattoo consents",
+  viewConsent: "View details",
+  consentWarning: "Open View details and confirm the required consents.",
+  requiredConsent: "This consent is required to copy the booking form.",
+  agreeAll: "Agree to all",
+  applyConsent: "Confirm",
+  personalTitle: "Collection and use of booking information",
+  personalItems:
+    "We collect your name, date of birth, appointment details, tattoo experience, placement, size, requests and reference images.",
+  personalPurpose:
+    "Everything Donut uses these details to arrange appointments, check your age, prepare your design, complete the tattoo and provide aftercare. Confirmed bookings are recorded in our own scheduling system.",
+  personalRetention:
+    "We delete identifying information, including your name, date of birth and reference images, within one month of your appointment. If you cancel or do not book, we delete it within one month of cancellation or the end of the consultation.",
+  personalRefusal:
+    "You may decline. We may be unable to arrange your appointment without the necessary information.",
+  personalAgree:
+    "I agree to the collection and use of my personal information.",
+  healthTitle: "Collection and use of health information (sensitive data)",
+  healthPurpose:
+    "We ask about skin conditions, allergies and other health concerns that may affect your tattoo. We use this information only to assess whether we can proceed safely, carry out the work and provide aftercare.",
+  healthRetention:
+    "We delete health information as soon as it is no longer needed and within one month of completing your tattoo. If you cancel or do not book, we delete it upon cancellation or at the end of the consultation.",
+  healthRefusal:
+    "You may decline. We may be unable to accept your booking if we cannot proceed safely.",
+  healthAgree:
+    "I agree to the collection and use of my health information (sensitive data).",
+  photoTitle: "Tattoo photography and use",
+  photoPurpose:
+    "Everything Donut may photograph your finished tattoo for our records and publish the photos on our official social media accounts and website as part of our portfolio.",
+  photoRetention:
+    "We keep the photos until you withdraw consent or we stop maintaining our portfolio, whichever comes first.",
+  photoAgree: "I agree to photography and use of my tattoo photos. (Optional)",
+  consentHeading: "Consents",
+  adultRecord: "Age 19 or older",
+  personalRecord: "Personal information",
+  healthRecord: "Health information",
+  guideRecord: "Booking information reviewed",
+  consentDate: "Consent date",
+  consentVersion: "Consent form version",
+  agreed: "Agreed",
+  declined: "Not agreed",
+  checked: "Confirmed",
+  unchecked: "Not confirmed",
   noScript: "Please enable JavaScript to fill out and copy the form.",
   customer: "Your details",
   detail: "Details (optional)",

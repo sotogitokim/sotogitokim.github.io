@@ -24,6 +24,7 @@ const title = "Booking Confirmation";
     <div id="receipt" hidden>
       <h2 lang="en">Receipt</h2>
       <section hidden>
+        <div id="booking-code" hidden></div>
         <h3>{ko ? "예약 일시" : "Appointment Date & Time"}</h3>
         <div id="date"></div>
       </section>
@@ -49,6 +50,7 @@ const title = "Booking Confirmation";
 </BaseLayout>
 <script>
   import { decodeReceipt } from "../../shared/receipt";
+  const code = document.getElementById("booking-code")!;
   const date = document.getElementById("date")!;
   const prices = document.getElementById("prices")!;
   const times = document.getElementById("times")!;
@@ -88,6 +90,7 @@ const title = "Booking Confirmation";
   function render() {
     const data = decodeReceipt(location.hash);
     document.getElementById("error")!.hidden = !!data;
+    code.textContent = data?.code ?? "";
     date.textContent = data?.date.trim() ?? "";
     prices.replaceChildren();
     times.replaceChildren();
@@ -101,7 +104,10 @@ const title = "Booking Confirmation";
     });
     if (data?.price.trim())
       row(prices, prices.dataset.total!, data.price, "total");
-    for (const el of [date, prices, times])
+    code.hidden = !code.textContent;
+    date.previousElementSibling!.toggleAttribute("hidden", !date.textContent);
+    date.parentElement!.hidden = code.hidden && !date.textContent;
+    for (const el of [prices, times])
       el.parentElement!.hidden = !el.hasChildNodes();
     document.getElementById("receipt")!.hidden = !document.querySelector(
       "#receipt section:not([hidden])",
@@ -132,6 +138,7 @@ const title = "Booking Confirmation";
     font-family: var(--font-brand);
     font-weight: 600;
   }
+  #booking-code,
   #date,
   .entry span:last-child {
     text-align: right;

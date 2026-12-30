@@ -2,8 +2,9 @@
   로그아웃
 </a>
 <script>
-  import { adminAccess, logout, auth } from "./auth";
+  import { adminAccess, logout, auth, queryAccess } from "./auth";
   const main = document.querySelector<HTMLElement>("[data-admin]")!;
+  const loading = document.getElementById("admin-loading")!;
   const button = document.querySelector<HTMLAnchorElement>("#admin-logout")!;
   const retry = document.createElement("button");
   retry.type = "button";
@@ -19,25 +20,40 @@
     );
   }
 
-  async function check() {
+  async function check(initial = false) {
     const id = ++attempt;
     retry.disabled = true;
-    const access = await adminAccess();
+    const verified =
+      initial && main.hasAttribute("data-query") && (await queryAccess);
+    if (id !== attempt) return;
+    const access = verified ? "allowed" : await adminAccess();
     if (id !== attempt) return;
     retry.disabled = false;
+    loading.hidden = true;
     if (access === "unavailable") main.before(retry);
     else retry.remove();
     main.hidden = access !== "allowed";
     if (access === "denied") login();
   }
-  retry.onclick = check;
+  retry.onclick = () => void check();
   window.addEventListener("online", () => {
     if (retry.isConnected) void check();
   });
-  auth?.onAuthStateChange((event) => {
-    if (event === "SIGNED_OUT") login();
-    if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED")
-      setTimeout(check, 0);
+  let sessionToken: string | undefined;
+  let userId: string | undefined;
+  auth?.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT") return login();
+    if (!session) return;
+    // A restored session and tab focus can both emit SIGNED_IN again.
+    if (userId && userId !== session.user.id) {
+      main.hidden = true;
+      location.reload();
+      return;
+    }
+    const changed = sessionToken && sessionToken !== session.access_token;
+    userId = session.user.id;
+    sessionToken = session.access_token;
+    if (changed) setTimeout(() => void check(), 0);
   });
   button.onclick = async (event) => {
     event.preventDefault();
@@ -55,5 +71,5 @@
   window.addEventListener("pageshow", (e) => {
     if (e.persisted) void check();
   });
-  void check();
+  void check(true);
 </script>

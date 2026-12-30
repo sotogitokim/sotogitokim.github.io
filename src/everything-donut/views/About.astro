@@ -1,6 +1,8 @@
 ---
 import "../styles/typography.css";
-import { Picture } from "astro:assets";
+import { Image, Picture } from "astro:assets";
+import aboutArt from "../assets/images/ed_03.PNG";
+import aboutArtEnd from "../assets/images/ed_04.PNG";
 import logo from "../assets/images/everything_donut_logo_blur_trimmed.webp";
 import type { Language } from "../../shared/i18n/languages";
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -37,6 +39,19 @@ const ReturningTattoo = lang === "ko" ? ReturningTattooKo : ReturningTattooEn;
     <round-intro>
       <Content />
     </round-intro>
+    <div class="about-art">
+      {[aboutArt, aboutArtEnd].map((src) => (
+        <Image
+          src={src}
+          alt=""
+          loading="eager"
+          width={1440}
+          widths={[480, 800, 1080, 1440]}
+          sizes="(max-width: 800px) 100vw, 800px"
+          format="webp"
+        />
+      ))}
+    </div>
     <section id="returning-tattoo">
       <h2 lang="en">How I Returned to Tattooing</h2>
       <ReturningTattoo />
@@ -83,11 +98,29 @@ const ReturningTattoo = lang === "ko" ? ReturningTattooKo : ReturningTattooEn;
     }
   }
 
-  #returning-tattoo {
-    margin-top: 4rem;
+  .about-art {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    clear: both;
+    overflow: hidden;
+  }
+
+  .about-art img {
+    grid-area: 1 / 1;
+    display: block;
+    width: 100%;
+    height: auto;
+    /* Trim around 40% of the transparent padding on each side. */
+    margin-block: -6% -8%;
+  }
+
+  main:not([data-art-end]) .about-art img:last-child,
+  main[data-art-end] .about-art img:first-child {
+    visibility: hidden;
   }
 
   h2 {
+    margin-top: 0;
     font-size: 1.375rem;
   }
 
@@ -97,9 +130,11 @@ const ReturningTattoo = lang === "ko" ? ReturningTattooKo : ReturningTattooEn;
 
   .logo {
     position: fixed;
-    top: 50%;
+    /* Keep the center stable while mobile browser toolbars collapse. */
+    top: 50vh;
+    top: 50svh;
     left: 50%;
-    transform: translate(-50%, -50%);
+    transform: translate3d(-50%, -50%, 0);
     width: min(60vw, 400px);
     height: auto;
     opacity: 0.2;
@@ -146,4 +181,25 @@ const ReturningTattoo = lang === "ko" ? ReturningTattooKo : ReturningTattooEn;
     }
   }
   customElements.define("round-intro", RoundIntro);
+
+  // LanguageSwitch replaces the children but keeps the main element.
+  const main = document.querySelector<HTMLElement>("main[data-localized]")!;
+  let range = 0;
+  function updateArt() {
+    const y = window.scrollY;
+    if (!range || y <= range * 0.2) main.removeAttribute("data-art-end");
+    else if (y >= range * 0.8) main.toggleAttribute("data-art-end", true);
+  }
+
+  function measureScroll() {
+    const page = document.documentElement;
+    range = Math.max(0, page.scrollHeight - page.clientHeight);
+    updateArt();
+  }
+
+  new ResizeObserver(measureScroll).observe(document.body);
+  window.addEventListener("scroll", updateArt, { passive: true });
+  window.addEventListener("resize", measureScroll);
+  window.addEventListener("pageshow", measureScroll);
+  measureScroll();
 </script>
