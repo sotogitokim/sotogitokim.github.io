@@ -16,6 +16,17 @@ import "../../../../members/cards.css";
     </div>
     <p id="notice" role="status"></p>
     <div class="specimens" id="grid"></div>
+    <details>
+      <summary>이미지 정리</summary>
+      <p>
+        삭제에 실패한 파일을 다시 정리합니다. 업로드 중 연결이 끊긴 파일은 10분
+        후부터 확인할 수 있습니다.
+      </p>
+      <button id="retry-images" type="button">
+        정리 다시 시도
+      </button>
+      <p id="cleanup-status" role="status"></p>
+    </details>
     <dialog aria-labelledby="title">
       <form id="editor">
         <div class="actions">

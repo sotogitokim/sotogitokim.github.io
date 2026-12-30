@@ -1,6 +1,8 @@
 import { adminToken, finishQuery } from "../admin/auth";
-import { api, card, type Member, type Detail } from "./shared";
-import { renderDescription } from "./markdown";
+import { api, type Page } from "./api";
+import { card, updateCard, setImage, type Member, type Detail } from "./shared";
+import { bindReorder } from "./reorder";
+import { bindPreviews, jpeg } from "./editor";
 type Row = Member & { id: string; status: string; updated_at: string };
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -26,34 +28,63 @@ async function manage(op: string, data?: object, image?: Blob) {
   if (image) body.set("file", image, "member.jpg");
   return api(op, token, data ? body : null);
 }
-function render() {
-  grid.replaceChildren(
-    ...rows.map((row) => {
-      const el = card(row, true);
-      el.classList.toggle("draft", row.status === "DRAFT");
-      el.dataset.id = row.id;
-      el.onclick = () => {
-        if (!sorting && !loading) void edit(row);
-      };
-      return el;
-    }),
-  );
+const updatePreviews = bindPreviews(editor);
+bindReorder(grid, () => sorting);
+function memberCard(row: Row) {
+  const el = card(row, true);
+  el.classList.toggle("draft", row.status === "DRAFT");
+  el.dataset.id = row.id;
+  el.onclick = () => {
+    if (!sorting && !loading) void edit(row);
+  };
+  return el;
+}
+function updateControls() {
   notice.textContent = rows.length ? "" : "첫 멤버를 추가해 주세요.";
   order.disabled = rows.length < 2;
 }
 async function load() {
   loading = true;
+  const add = $<HTMLButtonElement>("new");
+  add.disabled = true;
+  order.disabled = true;
   try {
-    rows = await manage("adminList");
+    // Reordering requires the complete list, including drafts.
+    let page: Page<Row>;
+    do {
+      page = await manage("adminList&offset=" + rows.length);
+      rows.push(...page.rows);
+    } while (page.more);
+    grid.replaceChildren(...rows.map(memberCard));
+    updateControls();
+    add.disabled = false;
     finishQuery(true);
-    render();
   } catch (e) {
     notice.textContent = String(e);
-    order.disabled = true;
   } finally {
     loading = false;
     finishQuery();
   }
+}
+type SavedRow = Omit<Row, "image"> & { image?: string };
+function applyChange(saved?: SavedRow) {
+  if (current) {
+    const index = rows.indexOf(current);
+    const element = grid.children[index] as HTMLElement;
+    if (saved) {
+      Object.assign(current, saved);
+      updateCard(element, current);
+      element.classList.toggle("draft", current.status === "DRAFT");
+    } else {
+      rows.splice(index, 1);
+      element.remove();
+    }
+  } else if (saved?.image) {
+    const added = { ...saved, image: saved.image };
+    rows.unshift(added);
+    grid.prepend(memberCard(added));
+  }
+  updateControls();
 }
 function mode(enabled: boolean) {
   sorting = enabled;
@@ -67,75 +98,45 @@ function mode(enabled: boolean) {
 }
 $("cancel").onclick = () => {
   mode(false);
-  render();
+  const nodes = new Map(
+    Array.from(grid.children, (el) => [(el as HTMLElement).dataset.id, el]),
+  );
+  grid.replaceChildren(...rows.map((row) => nodes.get(row.id)!));
 };
 order.onclick = async () => {
+  if (loading) return;
   if (!sorting) return mode(true);
   const before = rows.map((r) => r.id),
-    ids = Array.from(grid.children, (c) => (c as HTMLElement).dataset.id);
+    ids = Array.from(grid.children, (c) => (c as HTMLElement).dataset.id!);
   if (ids.every((id, i) => id === before[i])) return mode(false);
   $("members").inert = true;
   try {
-    await manage("order", { ids, before });
+    const { versions } = await manage("order", {
+      ids,
+      before,
+      timestamps: rows.map((r) => r.updated_at),
+    });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    rows = ids.map((id) => {
+      const row = byId.get(id)!;
+      if (versions[id]) row.updated_at = versions[id];
+      return row;
+    });
     mode(false);
-    await load();
   } catch (e) {
     notice.textContent = String(e);
   } finally {
     $("members").inert = false;
   }
 };
-let drag: HTMLElement | undefined;
-function move(el: HTMLElement, target: Element) {
-  if (el === target) return;
-  if (el.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING)
-    target.after(el);
-  else target.before(el);
-}
-grid.onpointerdown = (e) => {
-  if (!sorting || !e.isPrimary) return;
-  drag = (e.target as Element).closest<HTMLElement>(".specimen") ?? undefined;
-  if (!drag) return;
-  grid.setPointerCapture(e.pointerId);
-  drag.classList.add("dragging");
-};
-grid.onpointermove = (e) => {
-  if (!drag || !grid.hasPointerCapture(e.pointerId)) return;
-  const target = document
-    .elementFromPoint(e.clientX, e.clientY)
-    ?.closest(".specimen");
-  if (target) move(drag, target);
-  if (e.clientY < 64 || e.clientY > innerHeight - 64)
-    window.scrollBy(0, e.clientY < 64 ? -18 : 18);
-};
-grid.onlostpointercapture = () => {
-  drag?.classList.remove("dragging");
-  drag = undefined;
-};
-grid.onkeydown = (e) => {
-  if (!sorting || !e.key.startsWith("Arrow")) return;
-  e.preventDefault();
-  const el = e.target as HTMLElement;
-  const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
-  const delta = (
-    { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols } as Record<
-      string,
-      number
-    >
-  )[e.key];
-  const target = grid.children[Array.from(grid.children).indexOf(el) + delta];
-  if (target) {
-    move(el, target);
-    el.focus();
-  }
-};
 function showImage() {
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   const next = file.files?.[0];
   objectUrl = next ? URL.createObjectURL(next) : "";
-  const src = objectUrl || current?.image;
-  preview.hidden = !src;
-  if (src) preview.src = src;
+  preview.onerror = null;
+  preview.hidden = !objectUrl && !current;
+  if (objectUrl) preview.src = objectUrl;
+  else if (current) setImage(preview, current);
   else preview.removeAttribute("src");
 }
 file.onchange = showImage;
@@ -144,51 +145,6 @@ dialog.onclose = () => {
 };
 $("close").onclick = () => dialog.close();
 $("new").onclick = () => void edit();
-const previews = Array.from(
-  editor.querySelectorAll<HTMLElement>("[data-language]"),
-  (section) => {
-    const description = section.querySelector("textarea")!,
-      details = section.querySelector("details")!;
-    function updateBody() {
-      if (details.open)
-        section.querySelector(".prose")!.innerHTML = renderDescription(
-          description.value,
-          "center",
-        );
-    }
-    details.ontoggle = description.oninput = updateBody;
-    for (const control of section.querySelectorAll<HTMLButtonElement>(
-      "[data-align]",
-    )) {
-      control.onclick = () => {
-        const a = description.selectionStart,
-          b = description.selectionEnd;
-        const prefix = "\n:::" + control.dataset.align + "\n";
-        let start = a,
-          end = b;
-        const marker = description.value
-          .slice(0, a)
-          .match(/\n:::(left|center|right)\n$/);
-        if (marker && description.value.slice(b).startsWith("\n:::\n")) {
-          start -= marker[0].length;
-          end += 5;
-        }
-        description.setRangeText(
-          prefix + description.value.slice(a, b) + "\n:::\n",
-          start,
-          end,
-        );
-        description.focus();
-        description.setSelectionRange(
-          start + prefix.length,
-          start + prefix.length + b - a,
-        );
-        updateBody();
-      };
-    }
-    return updateBody;
-  },
-);
 async function edit(row?: Row) {
   if (loading) return;
   loading = true;
@@ -220,7 +176,7 @@ async function edit(row?: Row) {
         field(key).value = String(value ?? "");
     }
     showImage();
-    previews.forEach((update) => update());
+    updatePreviews();
     $("feedback").textContent = "";
     dialog.showModal();
     dialog.scrollTop = 0;
@@ -230,25 +186,6 @@ async function edit(row?: Row) {
     loading = false;
   }
 }
-async function jpeg(file: File) {
-  const image = await createImageBitmap(file);
-  const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(image.width * scale));
-  canvas.height = Math.max(1, Math.round(image.height * scale));
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "white";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-  image.close();
-  return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(Error("이미지 변환 실패"))),
-      "image/jpeg",
-      0.9,
-    ),
-  );
-}
 async function submit(remove: boolean) {
   if (editor.inert) return;
   if (remove && !confirm("멤버와 이미지를 삭제할까요?")) return;
@@ -257,7 +194,7 @@ async function submit(remove: boolean) {
     const form = new FormData(editor);
     form.delete("image");
     const data = {
-      ...Object.fromEntries(form),
+      ...(!remove && Object.fromEntries(form)),
       id: current?.id,
       updated_at: current?.updated_at,
     };
@@ -279,9 +216,14 @@ async function submit(remove: boolean) {
       !remove && image ? await jpeg(image) : undefined,
     );
     dialog.close();
-    await load();
+    if (!remove && (!result.saved || (!current && !result.saved.image))) {
+      notice.textContent = "저장 결과를 확인하려면 새로고침해 주세요.";
+      return;
+    }
+    applyChange(remove ? undefined : result.saved);
     if (result.cleanup)
-      notice.textContent = "변경은 저장됐지만 이전 이미지 정리가 필요합니다.";
+      notice.textContent =
+        "저장됐습니다. 목록 아래에서 이미지 정리를 다시 시도해 주세요.";
   } catch (e) {
     $("feedback").textContent = String(e);
   } finally {
@@ -296,4 +238,23 @@ editor.onsubmit = (e) => {
   void submit(false);
 };
 $("delete").onclick = () => void submit(true);
+const retry = $<HTMLButtonElement>("retry-images");
+retry.onclick = async () => {
+  retry.disabled = true;
+  const status = $("cleanup-status");
+  try {
+    const { cleanup, count } = await manage("retry");
+    status.textContent = cleanup
+      ? "일부 이미지 정리에 실패했습니다. 잠시 후 다시 시도해 주세요."
+      : count === 10
+        ? "10건을 정리했습니다. 남은 항목은 한 번 더 눌러 확인하세요."
+        : count
+          ? count + "건을 정리했습니다."
+          : "지금 정리할 이미지가 없습니다.";
+  } catch (e) {
+    status.textContent = String(e);
+  } finally {
+    retry.disabled = false;
+  }
+};
 void load();

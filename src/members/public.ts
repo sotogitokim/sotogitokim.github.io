@@ -1,25 +1,41 @@
-import { api, card, type Member, type Detail } from "./shared";
+import { api } from "./api";
+import { setImage, type Member, type Detail } from "./shared";
+import { catalog } from "./catalog";
+import { createCache } from "./cache";
 let ko = document.documentElement.lang === "ko";
 const $ = (id: string) => document.getElementById(id)!;
-const search = $("lookup") as HTMLInputElement,
-  grid = $("collection"),
-  message = $("member-message");
-let members: Member[] = [];
-const cache = new Map<string, Promise<Detail>>();
-function filter() {
-  const value = search.value.trim();
-  let count = 0;
-  for (const child of Array.from(grid.children) as HTMLElement[]) {
-    child.hidden = !child.dataset.serial?.includes(value);
-    if (!child.hidden) count++;
-  }
-  $("result-count").textContent = count
-    ? ""
-    : ko
-      ? "해당하는 멤버가 없습니다."
-      : "No members found.";
+const list = catalog();
+const message = $("member-message");
+const cache = createCache<{
+  member: Member;
+  html: string;
+  minimum_length: number;
+}>(30, 10 * 60_000);
+let visible: Member | undefined;
+async function getProfile(serial: string) {
+  const member =
+    list.find(serial) ??
+    (visible?.serial_number === serial ? visible : undefined);
+  const [data, { renderDescription }] = await Promise.all([
+    api(
+      "detail&serial=" +
+        serial +
+        "&lang=" +
+        (ko ? "ko" : "en") +
+        (member ? "" : "&full=1"),
+    ) as Promise<Detail & Member>,
+    import("./markdown"),
+  ]);
+  return {
+    member: member ?? {
+      serial_number: serial,
+      name: data.name,
+      image: data.image,
+    },
+    html: renderDescription(data.description, "center"),
+    minimum_length: data.minimum_length,
+  };
 }
-search.oninput = filter;
 const sheet = $("sheet") as HTMLDialogElement;
 const viewer = $("viewer") as HTMLDialogElement;
 $("zoom").onclick = () => {
@@ -48,11 +64,13 @@ async function route(translating = false) {
   const serial = location.hash.slice(1),
     seq = ++revision;
   message.textContent = "";
-  $("catalog").hidden = false;
+  if (!serial) $("catalog").hidden = false;
   $("catalog").inert = !!serial;
   document.querySelector<HTMLElement>(".navigation > button")!.inert = !!serial;
   if (!serial) {
+    visible = undefined;
     sheet.close();
+    await list.show();
     return;
   }
   if (!translating) {
@@ -61,35 +79,23 @@ async function route(translating = false) {
     $("sheet-scroll").scrollTop = 0;
   }
   const key = serial + ":" + document.documentElement.lang;
-  const member = members.find((m) => m.serial_number === serial);
   try {
-    if (!member) throw Error();
+    if (!/^\d{5}$/.test(serial)) throw Error();
     if (!translating) status.textContent = ko ? "불러오는 중…" : "Loading…";
-    if (!cache.has(key))
-      cache.set(
-        key,
-        api("detail&serial=" + serial + "&lang=" + (ko ? "ko" : "en")),
-      );
-    const [detail, { renderDescription }] = await Promise.all([
-      cache.get(key)!,
-      import("./markdown"),
-    ]);
+    const detail = await cache.get(key, () => getProfile(serial));
     if (seq !== revision) return;
+    const member = list.find(serial) ?? detail.member;
+    visible = member;
     const portrait = $("portrait") as HTMLImageElement;
-    portrait.src = member.image;
-    portrait.alt = member.name;
+    setImage(portrait, member);
 
     $("organism").textContent = member.name;
     $("serial").textContent = "(" + serial + ")";
     $("length").textContent = detail.minimum_length + " cm";
-    $("description").innerHTML = renderDescription(
-      detail.description,
-      "center",
-    );
+    $("description").innerHTML = detail.html;
     status.textContent = "";
     $("profile").hidden = false;
   } catch {
-    cache.delete(key);
     if (seq !== revision) return;
     $("profile").hidden = true;
     status.textContent = ko
@@ -97,35 +103,20 @@ async function route(translating = false) {
       : "Member unavailable. ";
   }
 }
-async function start() {
-  try {
-    members = await api("list");
-    grid.replaceChildren(...members.map((m) => card(m)));
-    filter();
-    window.addEventListener("hashchange", () => void route());
-    document
-      .querySelector("[data-language-switch]")
-      ?.addEventListener("language-request", (event) => event.preventDefault());
-    document.addEventListener("language-changed", () => {
-      ko = document.documentElement.lang === "ko";
-      $("zoom").setAttribute(
-        "aria-label",
-        ko ? "이미지 확대" : "Enlarge image",
-      );
-      $("close-viewer").setAttribute("aria-label", ko ? "닫기" : "Close");
-      $("lookup-label").textContent = ko
-        ? "시리얼 넘버 검색"
-        : "Search by serial number";
-      const book = document.querySelector<HTMLAnchorElement>(".book")!;
-      book.href = (ko ? "/ko" : "") + "/everything-donut/booking/";
-      filter();
-      if (location.hash) void route(true);
-    });
-    await route();
-  } catch {
-    message.textContent = ko
-      ? "목록을 불러오지 못했습니다."
-      : "Unable to load members.";
-  }
-}
-void start();
+window.addEventListener("hashchange", () => void route());
+document
+  .querySelector("[data-language-switch]")
+  ?.addEventListener("language-request", (event) => event.preventDefault());
+document.addEventListener("language-changed", () => {
+  ko = document.documentElement.lang === "ko";
+  $("zoom").setAttribute("aria-label", ko ? "이미지 확대" : "Enlarge image");
+  $("close-viewer").setAttribute("aria-label", ko ? "닫기" : "Close");
+  $("lookup-label").textContent = ko
+    ? "시리얼 넘버 검색"
+    : "Search by serial number";
+  const book = document.querySelector<HTMLAnchorElement>(".book")!;
+  book.href = (ko ? "/ko" : "") + "/everything-donut/booking/";
+  list.labels();
+  if (location.hash) void route(true);
+});
+void route();

@@ -1,41 +1,64 @@
-import { callFunction } from "../shared/functions";
+import { api } from "./api";
+import { imageBatch } from "./cache";
 export type Member = { serial_number: string; name: string; image: string };
 export type Detail = { minimum_length: number; description: string };
-export async function api(
-  op: string,
-  token?: string,
-  body: FormData | null = null,
-) {
-  const res = await callFunction("members?op=" + op, body, token);
-  if (!res.ok) {
-    const { error } = await res.json().catch(() => ({}));
-    const messages: Record<string, string> = {
-      duplicate: "이미 등록된 번호입니다.",
-      stale: "변경된 정보가 있습니다. 새로고침해 주세요.",
-      storage: "이미지 저장에 실패했습니다.",
-      size: "파일 또는 본문이 너무 큽니다.",
-      missing: "멤버를 찾을 수 없습니다.",
-    };
-    throw Error(
-      messages[error] ?? "처리하지 못했습니다. 연결과 입력값을 확인해 주세요.",
-    );
-  }
-  return res.json();
+
+const renew = imageBatch(async (serials) => {
+  const admin = !!document.querySelector("[data-admin]");
+  const token = admin
+    ? await (await import("../admin/auth")).adminToken()
+    : undefined;
+  return api(admin ? "adminImages" : "images", token, JSON.stringify(serials));
+});
+
+// Retain the same signed URL while it is usable. A new object key always wins.
+const links = new Map<string, { url: string; until: number }>();
+function remember(key: string, url: string) {
+  links.set(key, { url, until: Date.now() + 55 * 60_000 });
+  if (links.size > 500) links.delete(links.keys().next().value!);
 }
+export function setImage(img: HTMLImageElement, member: Member) {
+  const key = member.image.split("?")[0];
+  const cached = links.get(key);
+  if (cached && cached.until > Date.now()) member.image = cached.url;
+  else if (cached?.url !== member.image) remember(key, member.image);
+  img.alt = member.name;
+  const original = member.image;
+  img.onerror = async () => {
+    img.onerror = null;
+    const url = await renew(member.serial_number);
+    if (
+      !url ||
+      !img.isConnected ||
+      img.getAttribute("src") !== original ||
+      url.split("?")[0] !== key
+    )
+      return;
+    remember(key, url);
+    member.image = url;
+    img.src = url;
+  };
+  if (
+    img.getAttribute("src") !== original ||
+    (img.complete && !img.naturalWidth)
+  )
+    img.src = original;
+}
+export function updateCard(el: HTMLElement, member: Member) {
+  el.dataset.serial = member.serial_number;
+  if (el instanceof HTMLAnchorElement) el.href = "#" + member.serial_number;
+  el.querySelector("i")!.textContent = "(" + member.serial_number + ")";
+  el.querySelector("span")!.textContent = member.name;
+  setImage(el.querySelector("img")!, member);
+}
+
 export function card(member: Member, admin = false) {
   const el = document.createElement(admin ? "button" : "a");
   el.className = "specimen";
-  el.dataset.serial = member.serial_number;
-  if (el instanceof HTMLAnchorElement) el.href = "#" + member.serial_number;
-  const number = document.createElement("i"),
-    name = document.createElement("span"),
-    img = document.createElement("img");
-  number.textContent = "(" + member.serial_number + ")";
-  name.textContent = member.name;
-  img.alt = member.name;
+  const img = document.createElement("img");
   img.loading = "lazy";
   img.draggable = false;
-  img.src = member.image;
-  el.append(number, name, img);
+  el.append(document.createElement("i"), document.createElement("span"), img);
+  updateCard(el, member);
   return el;
 }
