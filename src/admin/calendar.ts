@@ -1,3 +1,4 @@
+import { parseBooking } from "./booking-parser";
 import { uploadPhotos } from "./calendar-upload";
 import { finishQuery } from "./auth";
 import { monthCache } from "./month-cache";
@@ -105,8 +106,9 @@ function render() {
       if (e.target === cell) selectDay(date);
     };
     for (const r of byDate.get(date) ?? []) {
+      const range = rangeText(r);
       const title = [
-        rangeText(r),
+        range,
         r.title,
         r.name || r.code,
         r.name ? r.code : "",
@@ -116,7 +118,14 @@ function render() {
       ]
         .filter(Boolean)
         .join(" · ");
-      const block = button(rangeText(r), () => selectDay(date));
+      const [startLabel, endLabel] = range.split("~");
+      const block = button(startLabel, () => selectDay(date));
+      if (endLabel) {
+        const end = document.createElement("span");
+        end.className = "end-time";
+        end.textContent = "~" + endLabel;
+        block.append(end);
+      }
       block.className = "block";
       block.dataset.status = r.status;
       block.title = title;
@@ -601,6 +610,8 @@ for (const control of [
 function syncMode() {
   const block = blocked();
   const day = block && allDay.checked;
+  $("paste-toggle").hidden = block || !!current?.locked;
+  if (block) resetPaste();
   for (const [id, hide] of [
     ["booking-only", block],
     ["timing", day],
@@ -639,6 +650,7 @@ async function openBooking(id?: string) {
       ? await request("detail", { id, singleDuration: true })
       : undefined;
     if (seq !== opening) return;
+    resetPaste();
     current = data;
     form.reset();
     release();
@@ -695,12 +707,93 @@ async function openBooking(id?: string) {
     calendarScroll = window.scrollY;
     history.pushState({ ...history.state, bookingEditor: true }, "");
     dialog.showModal();
+    resizeFields();
     showOverlap();
     dialog.scrollTop = 0;
   } catch (e) {
     if (seq === opening) $("notice").textContent = String(e);
   }
 }
+const pasteText = $<HTMLTextAreaElement>("paste-text");
+function resizeText(area: HTMLTextAreaElement) {
+  if (!area.clientWidth) return;
+  area.style.height = "auto";
+  area.style.height =
+    area.scrollHeight + area.offsetHeight - area.clientHeight + "px";
+}
+function resizeFields() {
+  dialog.querySelectorAll("textarea").forEach(resizeText);
+}
+dialog.addEventListener("input", (event) => {
+  if (event.target instanceof HTMLTextAreaElement) resizeText(event.target);
+});
+let lastWidth = 0;
+new ResizeObserver(() => {
+  if (dialog.clientWidth !== lastWidth) {
+    lastWidth = dialog.clientWidth;
+    resizeFields();
+  }
+}).observe(dialog);
+function resetPaste() {
+  $("paste-panel").hidden = true;
+  $("paste-toggle").setAttribute("aria-expanded", "false");
+  pasteText.value = "";
+  $("paste-status").textContent = "";
+}
+$("paste-toggle").onclick = () => {
+  if (!$("paste-panel").hidden) return resetPaste();
+  $("paste-status").textContent = "";
+  $("paste-panel").hidden = false;
+  $("paste-toggle").setAttribute("aria-expanded", "true");
+  resizeText(pasteText);
+  pasteText.focus();
+};
+$("paste-apply").onclick = () => {
+  if (busy || current?.locked || blocked()) return;
+  try {
+    const parsed = parseBooking(pasteText.value);
+    const existing = Array.from(
+      $("tattoos").querySelectorAll<HTMLElement>(".work"),
+    );
+    if (existing.length > parsed.tattoos.length)
+      throw Error(
+        "기존 타투가 양식보다 많아요. 남길 항목을 확인한 뒤 다시 시도해 주세요.",
+      );
+    for (const [key, value] of Object.entries(parsed.fields))
+      field(key).value = value;
+    birth.setCustomValidity("");
+    for (const [key, value] of Object.entries(parsed.checks))
+      field(key).checked = value;
+    $("tattoos").replaceChildren();
+    parsed.tattoos.forEach((item, i) => {
+      const row = existing[i];
+      work({
+        ...item,
+        id: row?.dataset.id ?? "",
+        actual_price:
+          row?.querySelector<HTMLInputElement>('[name="actual_price"]')
+            ?.value ?? "",
+        duration:
+          row?.querySelector<HTMLInputElement>('[name="duration_work"]')
+            ?.value ?? "",
+      });
+    });
+    amounts();
+    markDirty();
+    resetPaste();
+    resizeFields();
+    $("paste-status").textContent = [
+      "타투 " +
+        parsed.tattoos.length +
+        "개를 포함해 입력했어요. 저장 전 확인해 주세요.",
+      ...parsed.warnings,
+    ].join(" ");
+    dialog.scrollTop = 0;
+  } catch (error) {
+    $("paste-status").textContent =
+      error instanceof Error ? error.message : "양식을 확인해 주세요.";
+  }
+};
 function selectConsents() {
   for (const box of $("consents").querySelectorAll<HTMLInputElement>(
     'input[type="checkbox"]',
@@ -728,6 +821,7 @@ function close(fromHistory = false) {
     return;
   }
   opening++;
+  resetPaste();
   dialog.close();
   form.reset();
   release();

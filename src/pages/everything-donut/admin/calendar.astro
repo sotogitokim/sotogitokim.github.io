@@ -81,13 +81,39 @@ const consents = {
     </button>
     <dialog id="editor" aria-labelledby="title">
       <div class="toolbar">
-        <h2 id="title">예약 추가</h2>
+        <button
+          id="paste-toggle"
+          type="button"
+          aria-controls="paste-panel"
+          aria-expanded="false"
+        >
+          예약 양식 붙여넣기
+        </button>
         <button id="close" type="button" aria-label="예약 상세 닫기">
           ×
         </button>
       </div>
+      <div id="paste-panel" hidden>
+        <textarea
+          id="paste-text"
+          rows="3"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="고객 예약 양식"
+          placeholder="한글 또는 영문 예약 양식을 여기에 붙여넣으세요."
+        ></textarea>
+        <small>
+          고객 정보, 요청 사항, 동의 내역과 타투 정보를 바꿉니다. 저장 전에
+          확인해 주세요.
+        </small>
+        <button type="button" id="paste-apply">
+          자동 채우기
+        </button>
+      </div>
+      <div id="paste-status" role="status"></div>
       <form id="booking">
         <fieldset id="fields">
+          <h2 id="title">예약 추가</h2>
           <label>
             예약 제목 (선택, 최대 30자)
             <input
