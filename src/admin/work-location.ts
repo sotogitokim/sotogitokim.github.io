@@ -37,10 +37,14 @@ const cities: Record<string, string[]> = {
   HK: ["홍콩"],
 };
 
-export function initPlace() {
-  const country = document.querySelector<HTMLSelectElement>("#country")!;
-  const city = document.querySelector<HTMLInputElement>("#city")!;
-  const list = document.querySelector<HTMLDataListElement>("#cities")!;
+export function initPlace(prefix = "") {
+  const country = document.querySelector<HTMLSelectElement>(
+    "#" + prefix + "country",
+  )!;
+  const city = document.querySelector<HTMLInputElement>("#" + prefix + "city")!;
+  const list = document.querySelector<HTMLDataListElement>(
+    "#" + prefix + "cities",
+  )!;
   for (const code of Object.keys(cities))
     country.add(new Option(countryName(code), code));
   function update() {

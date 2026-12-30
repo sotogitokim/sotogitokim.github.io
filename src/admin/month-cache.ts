@@ -3,7 +3,7 @@ export function monthCache<T>() {
   const entries = new Map<
     string,
     {
-      rows: T[];
+      rows: T;
       expires: number;
       timer: ReturnType<typeof setTimeout>;
     }
@@ -27,15 +27,18 @@ export function monthCache<T>() {
       entries.set(month, entry);
       return entry.rows;
     },
-    set(month: string, rows: T[]) {
+    set(month: string, rows: T) {
       drop(month);
       if (entries.size >= 3) drop(entries.keys().next().value!);
       const timer = setTimeout(() => drop(month), 60_000);
       entries.set(month, { rows, timer, expires: Date.now() + 60_000 });
     },
-    update(month: string, rows: T[]) {
+    update(month: string, rows: T) {
       const entry = entries.get(month);
       if (entry) entry.rows = rows;
+    },
+    forEach(visit: (data: T, month: string) => void) {
+      for (const [month, entry] of entries) visit(entry.rows, month);
     },
     drop,
     clear() {

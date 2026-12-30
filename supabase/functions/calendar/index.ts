@@ -4,7 +4,9 @@ import { bytes, endpoint, env, Failure } from "../_shared/http.ts";
 
 async function rpc(op: string, data: unknown) {
   const key = env("SUPABASE_SERVICE_ROLE_KEY");
-  const fn = op === "save" || op === "delete"
+  const schedule = op === "saveEvent" || op === "deleteEvent" ||
+    (op === "month" && (data as { events?: boolean })?.events === true);
+  const fn = schedule ? "ed_schedule" : op === "save" || op === "delete"
     ? "ed_calendar_write"
     : "ed_calendar";
   const res = await fetch(env("SUPABASE_URL") + "/rest/v1/rpc/" + fn, {
@@ -106,6 +108,8 @@ const admin = adminEndpoint(async (req) => {
       "month",
       "stats",
       "save",
+      "saveEvent",
+      "deleteEvent",
       "detail",
       "delete",
       "image",

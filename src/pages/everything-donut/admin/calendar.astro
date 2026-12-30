@@ -5,10 +5,12 @@ import "../../../admin/calendar.css";
 const statuses = {
   PENDING: "대기",
   CONFIRMED: "확정",
+  DESIGN_PENDING: "도안 제작 전",
+  DESIGN_REVISION: "도안 수정",
+  DESIGN_FINISHED: "도안 제작 완성",
   COMPLETED: "완료",
   CANCELLED: "취소",
   NO_SHOW: "노쇼",
-  BLOCKED: "작업 불가",
 };
 const consents = {
   adult_confirmed: "만 19세 이상",
@@ -40,6 +42,7 @@ const consents = {
       <button id="today">오늘</button>
       <button id="refresh">새로고침</button>
       <button id="create">+ 예약 추가</button>
+      <button id="create-event">+ 게스트워크 추가하기</button>
     </div>
     <div class="toolbar">
       <input
@@ -49,10 +52,14 @@ const consents = {
         aria-label="예약 검색"
       />
       <select id="filter" aria-label="상태 필터">
-        <option value="">전체 상태</option>
+        <option value="">전체 보기</option>
         {Object.entries(statuses).map(([key, label]) => (
           <option value={key}>{label}</option>
         ))}
+        <optgroup label="일정">
+          <option value="GUEST_WORK">게스트워크</option>
+          <option value="HOLIDAY">휴일</option>
+        </optgroup>
       </select>
     </div>
     <a id="receipt-fallback" target="_blank" rel="noopener" hidden>
@@ -79,6 +86,79 @@ const consents = {
     <button id="retry-photos" hidden type="button">
       남은 사진 삭제 재시도
     </button>
+    <dialog id="event-dialog" aria-labelledby="event-heading">
+      <form id="event-form">
+        <div class="toolbar">
+          <h2 id="event-heading">게스트워크 · 휴일</h2>
+          <button type="button" id="event-close" aria-label="일정 닫기">
+            ×
+          </button>
+        </div>
+        <label>
+          일정 유형
+          <select name="kind">
+            <option value="GUEST_WORK">게스트워크</option>
+            <option value="HOLIDAY">휴일</option>
+          </select>
+        </label>
+        <fieldset id="event-place" class="pair">
+          <label>
+            국가
+            <select id="event-country" name="country" required>
+              <option value="">선택</option>
+            </select>
+          </label>
+          <label>
+            도시
+            <input
+              id="event-city"
+              name="city"
+              list="event-cities"
+              maxlength="60"
+              required
+            />
+          </label>
+          <datalist id="event-cities"></datalist>
+        </fieldset>
+        <label id="holiday-title">
+          휴일 제목 (선택)
+          <input name="label" maxlength="30" />
+        </label>
+        <label>
+          <input type="checkbox" name="whole" /> 하루 종일
+        </label>
+        {["시작", "종료"].map((label, i) => (
+          <div class="pair">
+            <label>
+              {label}일<input required type="date" name={i ? "to" : "from"} />
+            </label>
+            <label>
+              {label} 시간 (한국)
+              <input
+                required
+                type="text"
+                name={i ? "finish" : "begin"}
+                inputmode="numeric"
+                placeholder="13:00"
+                maxlength="5"
+                pattern="([01][0-9]|2[0-3]):?[0-5][0-9]"
+              />
+            </label>
+          </div>
+        ))}
+        <label>
+          메모 (선택)
+          <textarea name="memo" rows="3" autocomplete="off"></textarea>
+        </label>
+        <p id="event-error" role="status"></p>
+        <div class="toolbar">
+          <button>저장</button>
+          <button id="event-delete" type="button">
+            일정 삭제
+          </button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="editor" aria-labelledby="title">
       <div class="toolbar">
         <button
@@ -136,9 +216,6 @@ const consents = {
               </select>
             </label>
           </div>
-          <label id="all-day-label" hidden>
-            <input type="checkbox" id="all-day" /> 하루 종일
-          </label>
           <fieldset class="pair" id="timing">
             {["시작", "종료"].map((label, i) => (
               <label>

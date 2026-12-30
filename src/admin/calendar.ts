@@ -1,3 +1,6 @@
+import { resizeText } from "./resize-text";
+import { initEvents, eventName, type CalendarEvent } from "./calendar-events";
+import { weekBars } from "./calendar-layout";
 import { parseBooking } from "./booking-parser";
 import { uploadPhotos } from "./calendar-upload";
 import { finishQuery } from "./auth";
@@ -15,7 +18,10 @@ const form = $<HTMLFormElement>("booking"),
 const field = (name: string) =>
   form.elements.namedItem(name) as HTMLInputElement;
 const statusLabel = (value: string) =>
-  Array.from(filter.options).find((o) => o.value === value)?.text ?? value;
+  value === "BLOCKED"
+    ? "작업 불가"
+    : (Array.from(filter.options).find((o) => o.value === value)?.text ??
+      value);
 const places = initPlace();
 type Entry = Place & {
   title: string | null;
@@ -48,6 +54,38 @@ type Detail = Place & {
   duration: number | null;
   total_price: number | null;
 };
+type MonthData = { legacy?: boolean; rows: Entry[]; events: CalendarEvent[] };
+let legacy = false;
+let events: CalendarEvent[] = [];
+const openEvent = initEvents((id, saved) => {
+  const patch = (data: MonthData, key: string) => {
+    data.events = data.events.filter((e) => e.id !== id);
+    if (
+      saved &&
+      saved.start.slice(0, 7) <= key &&
+      saved.end > key + "-01T00:00"
+    ) {
+      data.events.push(saved);
+      data.events.sort(
+        (a, b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end),
+      );
+    }
+  };
+  months.forEach(patch);
+  if (saved) search.value = filter.value = "";
+  const data = { rows, events };
+  patch(data, loadedMonth);
+  events = data.events;
+  if (!loadedMonth || (saved && !events.includes(saved))) {
+    cancelMonth();
+    void load(saved?.start.slice(0, 10) ?? selected);
+  } else {
+    if (saved && saved.start.slice(0, 7) === loadedMonth)
+      selected = saved.start.slice(0, 10);
+    render();
+  }
+});
+$("create-event").onclick = () => openEvent(selected);
 let rows: Entry[] = [],
   selected = kst(),
   current: Detail | undefined,
@@ -69,6 +107,8 @@ function selectDay(day: string) {
 function render() {
   const grid = $("grid"),
     list = $("entries");
+  for (const id of ["create-event", "create", "add", "clear-month"])
+    $(id).hidden = legacy;
   grid.replaceChildren();
   list.replaceChildren();
   const [year, m] = month.value.split("-").map(Number);
@@ -81,6 +121,19 @@ function render() {
       (!filter.value || filter.value === r.status) &&
       [r.code, r.name, r.title].join(" ").toLowerCase().includes(query),
   );
+  const visible = events.filter(
+    (e) =>
+      (!filter.value || filter.value === e.kind) &&
+      eventName(e).toLowerCase().includes(query),
+  );
+  for (const e of visible) {
+    if (e.start.slice(0, 10) <= selected && e.end > selected + "T00:00")
+      list.append(
+        button(eventName(e) + " · " + eventRange(e), () =>
+          openEvent(selected, e),
+        ),
+      );
+  }
   const byDate = new Map<string, Entry[]>();
   for (const row of matches) {
     const group = byDate.get(row.date);
@@ -88,9 +141,34 @@ function render() {
     else byDate.set(row.date, [row]);
   }
   const today = kst();
+  let lanes = 0;
   for (let i = 0; i < Math.ceil((days + offset) / 7) * 7; i++) {
     const day = i - offset + 1,
       cell = document.createElement("div");
+    const week = Math.floor(i / 7) + 1;
+    if (i % 7 === 0) {
+      lanes = 0;
+      const dates = Array.from({ length: 7 }, (_, j) =>
+        day + j < 1 || day + j > days
+          ? ""
+          : month.value + "-" + String(day + j).padStart(2, "0"),
+      );
+      for (const { event, first, last, lane } of weekBars(visible, dates)) {
+        lanes = Math.max(lanes, lane + 1);
+        const bar = button(
+          event.kind === "HOLIDAY" ? event.title || "휴일" : placeName(event),
+          () => openEvent(selected, event),
+        );
+        bar.className = "event-bar " + event.kind;
+        bar.title = eventName(event) + " · " + eventRange(event);
+        bar.setAttribute("aria-label", bar.title);
+        bar.style.gridColumn = first + 1 + " / " + (last + 2);
+        bar.style.gridRow = String(week);
+        bar.style.marginTop = 2.05 + lane * 1.5 + "rem";
+        grid.append(bar);
+      }
+    }
+    cell.style.gridArea = week + " / " + ((i % 7) + 1);
     grid.append(cell);
     if (day < 1 || day > days) {
       cell.className = "empty";
@@ -101,6 +179,7 @@ function render() {
     const number = button(String(day), () => selectDay(date));
     number.setAttribute("aria-label", date);
     if (date === today) number.className = "today";
+    number.style.marginBottom = lanes * 1.5 + "rem";
     cell.append(number);
     cell.onclick = (e) => {
       if (e.target === cell) selectDay(date);
@@ -132,22 +211,50 @@ function render() {
       block.setAttribute("aria-label", title);
       const name = document.createElement("span");
       name.textContent =
-        (r.title || r.name || (r.status === "BLOCKED" ? "작업 불가" : r.code)) +
-        " · " +
-        statusLabel(r.status);
+        (r.title || r.name || r.code) + " · " + statusLabel(r.status);
       block.append(name);
       cell.append(block);
       if (date === selected)
-        list.append(button(title, () => void openBooking(r.id)));
+        list.append(
+          button(
+            [r.code, statusLabel(r.status), range, r.title]
+              .filter(Boolean)
+              .join(" · "),
+            () => void openBooking(r.id),
+          ),
+        );
     }
   }
+  if (legacy)
+    for (const item of list.querySelectorAll("button")) item.disabled = true;
   $("date-title").textContent =
     selected + " · " + list.childElementCount + "건";
-  if (!list.childElementCount) list.textContent = "표시할 예약이 없습니다.";
-  $("notice").textContent = month.value + " · " + matches.length + "건";
+  if (!list.childElementCount) list.textContent = "표시할 일정이 없습니다.";
+  $("notice").textContent =
+    month.value +
+    " · " +
+    (matches.length + visible.length) +
+    "건" +
+    (legacy
+      ? " · 예약 목록만 표시 중입니다. 서버 업데이트 후 새로고침해 주세요."
+      : "");
 }
 let loadedMonth = "";
-const months = monthCache<Entry>();
+const months = monthCache<MonthData>();
+async function fetchMonth(
+  key: string,
+  signal?: AbortSignal,
+): Promise<MonthData> {
+  const result = await request("month", { month: key, events: true }, signal);
+  // Older calendar functions return bookings alone. Never cache an incomplete schedule.
+  if (Array.isArray(result)) return { rows: result, events: [], legacy: true };
+  if (!Array.isArray(result?.events) || !Array.isArray(result.rows))
+    throw Error("캘린더 서버 업데이트가 필요합니다.");
+  return result;
+}
+function eventRange(e: CalendarEvent) {
+  return [e.start, e.end].map((t) => t.replace("T", " ")).join(" ~ ");
+}
 let pendingMonth: { key: string; controller: AbortController } | undefined;
 function cancelMonth() {
   pendingMonth?.controller.abort();
@@ -171,11 +278,13 @@ async function load(
   const cached = months.get(key);
   if (cached) {
     loadedMonth = key;
-    rows = cached;
+    legacy = false;
+    ({ rows, events } = cached);
     render();
     return;
   }
   loadedMonth = "";
+  events = [];
   rows = [];
   render();
   $("notice").textContent = "불러오는 중…";
@@ -186,11 +295,12 @@ async function load(
     // Coalesce rapid arrow taps before a billable request leaves the browser.
     if (mode === "move") await new Promise((done) => setTimeout(done, 140));
     if (signal.aborted) return;
-    const result = await request("month", { month: key }, signal);
+    const result = await fetchMonth(key, signal);
     if (!signal.aborted) {
       loadedMonth = key;
-      months.set(key, result);
-      rows = result;
+      legacy = !!result.legacy;
+      if (!legacy) months.set(key, result);
+      ({ rows, events } = result);
       render();
     }
   } catch (e) {
@@ -490,8 +600,6 @@ const consents = [
   "consent_date",
   "consent_version",
 ];
-const allDay = $<HTMLInputElement>("all-day");
-const blocked = () => field("status").value === "BLOCKED";
 const start = field("startTime");
 const finish = field("endTime");
 const normalizeTime = (value: string) =>
@@ -508,8 +616,6 @@ function clock(minutes: number) {
 }
 function rangeText(r: Pick<Entry, "status" | "time" | "minutes">) {
   if (!r.minutes) return r.time;
-  if (r.status === "BLOCKED" && r.time === "00:00" && r.minutes === 1440)
-    return "종일";
   const end = mins(r.time) + r.minutes;
   return r.time + "~" + (end >= 1440 ? "다음날 " : "") + clock(end);
 }
@@ -539,16 +645,16 @@ function showOverlap() {
   clearTimeout(overlapTimer);
   warning.textContent = "";
   const date = field("date").value;
-  const day = blocked() && allDay.checked;
   if (
     !date ||
     inactive(field("status").value) ||
-    (!day && (!start.value || !start.validity.valid || !finish.validity.valid))
+    !start.value ||
+    !start.validity.valid ||
+    !finish.validity.valid
   )
     return;
-  const from = atMinute(date, day ? "00:00" : startTime());
-  const until =
-    from + (day ? 1440 : Math.max(1, Number(field("duration").value)));
+  const from = atMinute(date, startTime());
+  const until = from + Math.max(1, Number(field("duration").value));
   if (!Number.isFinite(new Date(until * 60000).getTime())) return;
   const monthAt = (minute: number) =>
     new Date(minute * 60000).toISOString().slice(0, 7);
@@ -558,11 +664,21 @@ function showOverlap() {
     monthAt(until - 1),
   ]);
   const conflicts = [];
+  const seen = new Set<string>();
   const missing: string[] = [];
   for (const key of keys) {
-    const list = key === loadedMonth ? rows : months.get(key);
+    const list = key === loadedMonth ? { rows, events } : months.get(key);
     if (!list && !checking.has(key)) missing.push(key);
-    for (const r of list ?? []) {
+    for (const event of list?.events ?? []) {
+      if (event.kind !== "HOLIDAY" || seen.has(event.id)) continue;
+      seen.add(event.id);
+      if (
+        Date.parse(event.start + "Z") / 60000 < until &&
+        Date.parse(event.end + "Z") / 60000 > from
+      )
+        conflicts.push(eventName(event) + " · " + eventRange(event));
+    }
+    for (const r of list?.rows ?? []) {
       if (r.id === current?.id || inactive(r.status)) continue;
       const other = atMinute(r.date, r.time);
       if (other < until && from < other + Math.max(1, r.minutes ?? 0))
@@ -583,7 +699,8 @@ function showOverlap() {
       try {
         await Promise.all(
           missing.map(async (key) => {
-            const entries = await request("month", { month: key });
+            const entries = await fetchMonth(key);
+            if (entries.legacy) throw Error("일정 조회 불가");
             if (seq === opening && !busy) months.set(key, entries);
           }),
         );
@@ -599,7 +716,6 @@ function showOverlap() {
 for (const control of [
   start,
   finish,
-  allDay,
   field("status"),
   field("date"),
   field("duration"),
@@ -607,33 +723,6 @@ for (const control of [
   control.addEventListener("input", showOverlap);
   control.addEventListener("change", showOverlap);
 }
-function syncMode() {
-  const block = blocked();
-  const day = block && allDay.checked;
-  $("paste-toggle").hidden = block || !!current?.locked;
-  if (block) resetPaste();
-  for (const [id, hide] of [
-    ["booking-only", block],
-    ["timing", day],
-  ] as const) {
-    const group = $<HTMLFieldSetElement>(id);
-    group.disabled = group.hidden = hide;
-  }
-  $("all-day-label").hidden = !block;
-  field("duration").required = block && !day;
-  field("duration").min = block ? "1" : "0";
-  field("duration").max = block ? "1440" : "";
-  $("complete").hidden =
-    block || !!current?.locked || current?.status === "COMPLETED";
-  $("make-receipt").hidden = block;
-  $("remove").textContent = block ? "일정삭제" : "예약삭제";
-  $("title").textContent = block
-    ? "작업 불가"
-    : current
-      ? "예약 " + current.booking_code
-      : "예약 추가";
-}
-field("status").onchange = allDay.onchange = syncMode;
 start.oninput = field("duration").oninput = syncEnd;
 finish.oninput = syncDuration;
 for (const input of [start, finish]) {
@@ -695,13 +784,7 @@ async function openBooking(id?: string) {
     }
     if (data?.tattoos.length) data.tattoos.forEach(work);
     else work();
-    allDay.checked =
-      blocked() && data?.time === "00:00" && data.duration === 1440;
-    for (const option of form.querySelectorAll<HTMLOptionElement>(
-      '[name="status"] option',
-    ))
-      option.disabled = !!data && (option.value === "BLOCKED") !== blocked();
-    syncMode();
+    $("paste-toggle").hidden = !!current?.locked;
     syncEnd();
     amounts();
     calendarScroll = window.scrollY;
@@ -715,12 +798,6 @@ async function openBooking(id?: string) {
   }
 }
 const pasteText = $<HTMLTextAreaElement>("paste-text");
-function resizeText(area: HTMLTextAreaElement) {
-  if (!area.clientWidth) return;
-  area.style.height = "auto";
-  area.style.height =
-    area.scrollHeight + area.offsetHeight - area.clientHeight + "px";
-}
 function resizeFields() {
   dialog.querySelectorAll("textarea").forEach(resizeText);
 }
@@ -749,7 +826,7 @@ $("paste-toggle").onclick = () => {
   pasteText.focus();
 };
 $("paste-apply").onclick = () => {
-  if (busy || current?.locked || blocked()) return;
+  if (busy || current?.locked) return;
   try {
     const parsed = parseBooking(pasteText.value);
     const existing = Array.from(
@@ -872,7 +949,7 @@ async function updateMonth(entry: Entry) {
   rows.sort(
     (a, b) => a.time.localeCompare(b.time) || a.code.localeCompare(b.code),
   );
-  months.update(loadedMonth, rows);
+  months.update(loadedMonth, { rows, events });
   render();
 }
 function lock(value: boolean) {
@@ -886,7 +963,6 @@ form.onsubmit = async (e) => {
   if (busy) return;
   const dob = birth.value.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
   if (
-    !blocked() &&
     dob &&
     (!isFinite(Date.parse(dob)) ||
       dob.startsWith("0000") ||
@@ -899,7 +975,7 @@ form.onsubmit = async (e) => {
     birth.reportValidity();
     return;
   }
-  const makeReceipt = !blocked() && e.submitter === receiptButton;
+  const makeReceipt = e.submitter === receiptButton;
   const fallback = $<HTMLAnchorElement>("receipt-fallback");
   fallback.hidden = true;
   const tab = makeReceipt ? window.open("about:blank", "_blank") : null;
@@ -944,32 +1020,22 @@ form.onsubmit = async (e) => {
       ),
     }),
   );
-  const day = blocked() && allDay.checked;
-  const time = day ? "00:00" : startTime();
+  const time = startTime();
   const base = {
     id: current?.id,
     updated_at: current?.updated_at,
     scheduled_at: date + "T" + time + "+09:00",
   };
-  const payload = blocked()
-    ? {
-        ...base,
-        status: "BLOCKED",
-        title: field("title").value.trim(),
-        duration: day ? 1440 : Number(field("duration").value),
-      }
-    : {
-        ...base,
-        ...values(basic),
-        ...values(["country", "city"]),
-        customer: { ...values(customer), birth_date: dob || null },
-        consent: values(consents),
-        tattoos: tattoos.filter((t) =>
-          Object.entries(t).some(
-            ([key, value]) => key !== "id" && value != null,
-          ),
-        ),
-      };
+  const payload = {
+    ...base,
+    ...values(basic),
+    ...values(["country", "city"]),
+    customer: { ...values(customer), birth_date: dob || null },
+    consent: values(consents),
+    tattoos: tattoos.filter((t) =>
+      Object.entries(t).some(([key, value]) => key !== "id" && value != null),
+    ),
+  };
   lock(true);
   $("feedback").textContent = "저장 중…";
   try {
@@ -979,7 +1045,6 @@ form.onsubmit = async (e) => {
       $("feedback").textContent =
         "사진 업로드 " + count + " / " + pending.length;
     };
-    if (blocked()) pending = [];
     if (pending.length) progress(0);
     const failed = await uploadPhotos(saved.id, pending, progress);
     dirty = false;
@@ -1026,7 +1091,7 @@ $("remove").onclick = async () => {
       remove_stats,
     });
     rows = rows.filter((row) => row.id !== id);
-    months.update(loadedMonth, rows);
+    months.update(loadedMonth, { rows, events });
     dirty = false;
     lock(false);
     close();
