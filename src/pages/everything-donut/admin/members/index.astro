@@ -1,0 +1,171 @@
+---
+import AdminLayout from "../../../../admin/AdminLayout.astro";
+import "../../../../members/cards.css";
+---
+
+<AdminLayout title="Everything Club Members" initialQuery>
+  <section id="members">
+    <a href="../">관리자 홈</a>
+    <h1>Everything Club Members</h1>
+    <div class="actions">
+      <button id="new">+ 추가하기</button>
+      <button id="order">순서 변경</button>
+      <button id="cancel" hidden>
+        취소
+      </button>
+    </div>
+    <p id="notice" role="status"></p>
+    <div class="specimens" id="grid"></div>
+    <dialog aria-labelledby="title">
+      <form id="editor">
+        <div class="actions">
+          <h2 id="title">멤버 추가</h2>
+          <button id="close" type="button">
+            닫기
+          </button>
+        </div>
+        <label>
+          Organism Number · 시리얼 넘버
+          <input
+            name="serial_number"
+            inputmode="numeric"
+            pattern="[0-9]{5}"
+            maxlength="5"
+            placeholder="비워 두면 저장 시 5자리 랜덤 발급"
+          />
+        </label>
+        <label>
+          이름
+          <input name="name" required pattern=".*\S.*" />
+        </label>
+        <label>
+          이미지
+          <input name="image" type="file" accept="image/*" />
+        </label>
+        <img id="preview" alt="이미지 미리보기" hidden />
+        <label>
+          최소 길이 (cm)
+          <input
+            type="number"
+            name="minimum_length"
+            step="any"
+            min="0"
+            required
+          />
+        </label>
+        <label>
+          유기체 탄생일
+          <input type="date" name="birth_date" />
+        </label>
+        {["description", "description_en"].map((key, i) => (
+          <section data-language>
+            <label>
+              {i ? "English" : "한국어"} 상세 설명 (Markdown)
+              <textarea name={key} rows="10" lang={i ? "en" : "ko"}></textarea>
+            </label>
+            <div class="actions">
+              <button type="button" data-align="left">
+                왼쪽 정렬
+              </button>
+              <button type="button" data-align="center">
+                가운데 정렬
+              </button>
+              <button type="button" data-align="right">
+                오른쪽 정렬
+              </button>
+            </div>
+            <details>
+              <summary>본문 미리보기</summary>
+              <div class="prose"></div>
+            </details>
+          </section>
+        ))}
+        <label>
+          공개 여부{" "}
+          <select name="status">
+            <option value="DRAFT">비공개</option>
+            <option value="PUBLISHED">공개</option>
+          </select>
+        </label>
+        <p id="feedback" role="status"></p>
+        <div class="actions">
+          <button>저장</button>
+          <button type="button" id="delete">
+            삭제
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </section>
+</AdminLayout>
+<script>
+  import "../../../../members/admin";
+</script>
+<style>
+  :global(main:has(#members)) {
+    max-width: 72rem;
+    margin: 1rem auto;
+  }
+  #grid {
+    margin-top: 3rem;
+  }
+  #grid:global(.sorting) :global(.specimen) {
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+  }
+  #grid :global(.dragging) {
+    opacity: 0.45;
+    outline: 1px dashed;
+  }
+  #grid :global(.draft)::after {
+    content: "비공개";
+    color: #a21e26;
+    font: 0.85rem sans-serif;
+  }
+  dialog {
+    border: 1px solid #888;
+    box-sizing: border-box;
+    inset: 0;
+    margin: 0;
+    max-width: none;
+    max-height: none;
+    width: 100%;
+    height: 100dvh;
+    overscroll-behavior: contain;
+    padding: 1rem;
+  }
+  :global(html:has(#members dialog[open])) {
+    overflow: hidden;
+  }
+  #editor {
+    max-width: 58rem;
+    margin: auto;
+    padding-bottom: 4rem;
+  }
+  #editor :is(input, textarea, select) {
+    font-size: 16px;
+    width: 100%;
+  }
+  #preview:not([hidden]) {
+    display: block;
+    max-width: 100%;
+    max-height: 35vh;
+    margin: 1rem auto;
+  }
+  #editor .actions,
+  details {
+    margin-top: 1rem;
+  }
+  #close,
+  #delete {
+    margin-left: auto;
+  }
+  #delete,
+  #feedback {
+    color: #a21e26;
+  }
+  button {
+    min-height: 2.3rem;
+  }
+</style>

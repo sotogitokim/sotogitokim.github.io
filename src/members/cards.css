@@ -1,0 +1,72 @@
+.specimens {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(2rem, 6vw, 5.5rem) clamp(0.9rem, 3vw, 3rem);
+  align-items: start;
+}
+.specimens .specimen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+  color: #201f1c;
+  border: 0;
+  font:
+    normal clamp(0.75rem, 1vw, 0.875rem)/1 "Times New Roman",
+    Batang,
+    serif;
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.specimen > span {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.specimen i {
+  font-size: 0.86em;
+  letter-spacing: 0.02em;
+}
+.specimen img {
+  display: block;
+  max-width: 65%;
+  width: auto;
+  height: auto;
+  max-height: clamp(7rem, 15vw, 13rem);
+  object-fit: contain;
+  margin-top: 0.18rem;
+}
+.specimen:hover span {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+.prose {
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+.prose a {
+  color: inherit;
+}
+.prose pre {
+  white-space: pre-wrap;
+}
+.prose table {
+  display: block;
+  overflow: auto;
+}
+@media (max-width: 720px) {
+  .specimens {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .specimen img {
+    max-height: 33vw;
+  }
+}
+.specimens .specimen[hidden] {
+  display: none;
+}

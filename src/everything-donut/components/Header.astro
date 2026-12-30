@@ -19,7 +19,11 @@ const pages = [
   { label: "Home", path: "/everything-donut/" },
   { label: "About: Everything Donut 🍩", path: "/everything-donut/about/" },
   { label: "Everything Club", path: "/everything-donut/everything-club/" },
-  { label: "Everything Club Members", path: null },
+  {
+    label: "Everything Club Members",
+    comingSoon: true,
+    path: "/everything-donut/everything-club/members/",
+  },
   { label: "Tattoo Booking !", path: "/everything-donut/booking/" },
 ];
 const current = Astro.url.pathname.replace(/\/?$/, "/");
@@ -45,20 +49,16 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
         aria-label="Menu"
       >
         <ul>
-          {pages.map(({ label, path }) => (
+          {pages.map(({ label, path, comingSoon: pending }) => (
             <li>
-              {path ? (
-                <a
-                  class="bracket"
-                  data-path={path}
-                  href={prefix + path}
-                  aria-current={current === prefix + path ? "page" : undefined}
-                >
-                  [<span>{label}</span>]
-                </a>
-              ) : (
-                <button class="bracket" type="button" disabled>
-                  <span>[{label}]</span>
+              <a
+                class:list={["bracket", { pending }]}
+                data-path={path}
+                href={prefix + path}
+                aria-current={current === prefix + path ? "page" : undefined}
+              >
+                [<span>{label}</span>]
+                {pending && (
                   <Image
                     class="coming-soon"
                     src={comingSoon}
@@ -67,8 +67,8 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
                     format="webp"
                     loading="eager"
                   />
-                </button>
-              )}
+                )}
+              </a>
             </li>
           ))}
           {[instagram, email].map(({ label, href }) => (
@@ -264,13 +264,10 @@ const current = Astro.url.pathname.replace(/\/?$/, "/");
     font-weight: 400;
   }
 
-  li button:disabled {
+  .pending {
     position: relative;
-    opacity: 1;
-    -webkit-text-fill-color: currentColor;
+    display: inline-block;
   }
-
-  /* Center the lettering within its transparent canvas. */
   .coming-soon {
     position: absolute;
     top: 50%;

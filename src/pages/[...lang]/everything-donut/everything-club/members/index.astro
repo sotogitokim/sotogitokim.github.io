@@ -1,0 +1,356 @@
+---
+import BaseLayout from "../../../../../everything-donut/layouts/BaseLayout.astro";
+import { languagePaths } from "../../../../../shared/i18n/languages";
+import "../../../../../members/cards.css";
+export const getStaticPaths = languagePaths;
+const { lang } = Astro.props;
+const ko = lang === "ko";
+const translations = [
+  "이 유기체들은 Everything Club의 멤버들입니다.",
+  "저마다 다른 모습과 사연을 가지고 있으며, 각자의 방식으로 존재합니다.",
+  "모든 유기체는 고유한 시리얼 넘버를 부여받아 이곳에 기록됩니다.",
+  "이곳에 등록된 도안은 중복 작업이 가능합니다. 마음에 드는 유기체를 몸에 새기고, Everything Club의 새로운 멤버가 되어 주세요.",
+];
+const intro = [
+  "These organisms are members of Everything Club.",
+  "Each has its own form and story, and exists in its own way.",
+  "Every organism is given a unique serial number and recorded here.",
+  "These designs can be tattooed more than once. Choose an organism you love, wear it on your skin, and become a new member of Everything Club.",
+];
+---
+
+<BaseLayout lang={lang} title="Everything Club Members">
+  <main>
+    <section hidden id="catalog" aria-label="Everything Club Members">
+      <div class="intro" lang="en">
+        {intro.map((text, i) => (
+          <p>
+            {text}
+            <span lang="ko">{translations[i]}</span>
+          </p>
+        ))}
+      </div>
+      <div class="specimens" id="collection"></div>
+      <p id="result-count" aria-live="polite"></p>
+      <label>
+        <span id="lookup-label">
+          {ko ? "시리얼 넘버 검색" : "Search by serial number"}
+        </span>{" "}
+        <input
+          id="lookup"
+          type="search"
+          inputmode="numeric"
+          maxlength="5"
+          placeholder="00001"
+        />
+      </label>
+    </section>
+    <dialog id="sheet" aria-label="Everything Club Member">
+      <div class="sheet-tools">
+        <button id="close-sheet" type="button" lang="en" autofocus>
+          [ &lt;- ALL MEMBERS ]
+        </button>
+      </div>
+      <div id="sheet-scroll">
+        <p id="sheet-status" role="status"></p>
+        <article hidden id="profile">
+          <div class="identity">
+            <figure>
+              <button
+                type="button"
+                id="zoom"
+                aria-haspopup="dialog"
+                aria-label={ko ? "이미지 확대" : "Enlarge image"}
+              >
+                <img id="portrait" alt="" />
+              </button>
+            </figure>
+            <dl>
+              <dt>NAME</dt>
+              <dd id="organism"></dd>
+              <dt>SERIAL NUMBER</dt>
+              <dd id="serial"></dd>
+              <dt>MINIMUM LENGTH</dt>
+              <dd id="length"></dd>
+            </dl>
+          </div>
+          <div class="prose" id="description"></div>
+          <a
+            class="book"
+            href={(ko ? "/ko" : "") + "/everything-donut/booking/"}
+          >
+            [ Booking ]
+          </a>
+        </article>
+      </div>
+    </dialog>
+    <dialog id="viewer" aria-labelledby="organism">
+      <img id="full-image" alt="" />
+      <button
+        type="button"
+        id="close-viewer"
+        aria-label={ko ? "닫기" : "Close"}
+        autofocus
+      >
+        ×
+      </button>
+    </dialog>
+    <p id="member-message" role="status">
+      {ko ? "불러오는 중…" : "Loading…"}
+    </p>
+  </main>
+</BaseLayout>
+<script>
+  import "../../../../../members/public";
+</script>
+<style>
+  main {
+    text-align: center;
+  }
+  :global(body:has(#catalog:not([hidden]))::after) {
+    flex-basis: calc(3rem + env(safe-area-inset-bottom, 0px));
+  }
+  #catalog {
+    max-width: 72rem;
+    margin: 0.2rem auto 0;
+    padding-inline: clamp(0.5rem, 2vw, 2rem);
+  }
+  .intro {
+    font: italic 400 clamp(0.775rem, 1.775vw, 1.675rem)/0.82 var(--font-display);
+    color: var(--color-sky-blue);
+    letter-spacing: -0.035em;
+    margin: 0 auto clamp(3rem, 7vw, 6rem);
+    max-width: 22em;
+    text-wrap: balance;
+    word-break: keep-all;
+  }
+  .intro p {
+    margin: 0;
+  }
+  .intro p + p {
+    margin-block-start: 0.75em;
+  }
+  .intro span {
+    display: none;
+  }
+  :global(html[lang="ko"]) .intro span {
+    display: block;
+    margin-top: 0.2em;
+    color: #aaa;
+    font: 400 clamp(0.6875rem, 0.85vw, 0.75rem)/1.3 var(--font-heading);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  :global(html[lang="ko"]) .intro p + p {
+    margin-block-start: 0.35em;
+  }
+  @media (max-width: 44rem) {
+    #catalog {
+      padding-inline: 0;
+    }
+    .intro {
+      max-width: none;
+      font-size: 5.4vw;
+      text-wrap: wrap;
+    }
+  }
+  #result-count {
+    margin-top: 5rem;
+  }
+  #catalog > label {
+    display: block;
+    padding-top: 5rem;
+  }
+  label,
+  #lookup,
+  #lookup::placeholder {
+    font-size: 0.9rem;
+    font-weight: 400;
+  }
+  input {
+    width: 7em;
+    text-align: center;
+    border: 0;
+    border-bottom: 1px solid;
+    border-radius: 0;
+    padding: 0.4rem;
+  }
+  :global(html:has(#sheet[open])) {
+    overflow: hidden;
+  }
+  :global(html:has(#sheet[open]) [data-language-switch]) {
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    z-index: 11;
+    background: white;
+  }
+  #sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    margin: 0;
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    box-sizing: border-box;
+    padding: 0;
+    border: none;
+    background: white;
+    text-align: center;
+    color: #292723;
+    --caption-size: 0.85rem;
+  }
+  .sheet-tools {
+    display: flex;
+    justify-content: flex-start;
+  }
+  #close-sheet {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: inherit;
+    height: 44px;
+    padding-inline: 8px;
+    font-size: var(--caption-size);
+  }
+  #sheet-scroll {
+    height: calc(100% - 44px);
+    padding: 0 clamp(1rem, 5vw, 2.5rem)
+      calc(6px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+    overflow: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+  }
+  #sheet-status:empty {
+    display: none;
+  }
+  #profile {
+    max-width: 33.48rem;
+    margin-inline: auto;
+  }
+  #profile:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+  #profile a {
+    color: inherit;
+    text-decoration: none;
+  }
+  figure {
+    margin: 0;
+    box-sizing: border-box;
+    padding-top: max(1rem, calc(9svh - 44px));
+  }
+  #zoom {
+    display: block;
+    width: 100%;
+    background: none;
+    padding: 0;
+    border: 0;
+    cursor: zoom-in;
+  }
+  #viewer {
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background: white;
+    cursor: zoom-out;
+  }
+  #full-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  #close-viewer {
+    position: absolute;
+    top: max(8px, env(safe-area-inset-top));
+    right: 8px;
+    width: 44px;
+    height: 44px;
+    background: #fffe;
+    color: black;
+    border: 0;
+    font-size: 1.6rem;
+    cursor: pointer;
+  }
+  #portrait {
+    display: block;
+    margin-inline: auto;
+    max-width: min(45%, 19svh);
+    max-height: 24svh;
+    width: auto;
+    height: auto;
+  }
+  @media (min-width: 721px) {
+    #portrait {
+      max-width: min(55%, 24svh);
+      max-height: 30svh;
+    }
+  }
+  .identity {
+    padding-bottom: clamp(4rem, 10svh, 7rem);
+  }
+  dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.2rem 1rem;
+    margin: 2.25rem 0 0;
+    font: 300 0.75rem/1.2 var(--font-heading);
+    color: rgb(27 27 27 / 75%);
+    text-align: left;
+  }
+  dd {
+    margin: 0;
+    text-align: right;
+  }
+  #organism {
+    font-family: "Times New Roman", Batang, serif;
+    font-weight: 700;
+  }
+  #description {
+    width: 100%;
+    max-width: 40ch;
+    margin: auto auto 12em;
+    font-size: clamp(0.8rem, 1.5svh, 0.95rem);
+    line-height: 1.25;
+  }
+  @media (max-width: 720px) {
+    #sheet-scroll {
+      padding-inline: 0;
+    }
+    #profile {
+      max-width: none;
+    }
+    dl {
+      margin-inline: 8px;
+    }
+    figure,
+    #description {
+      width: calc(100% - 2 * clamp(1rem, 5vw, 2.5rem));
+      max-width: 33.48rem;
+      margin-inline: auto;
+    }
+  }
+  #description :global(p) {
+    margin: 0 0 1em;
+  }
+  #description :global(> div:last-child > :last-child) {
+    margin-bottom: 0;
+  }
+  .book {
+    align-self: center;
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    font-size: var(--caption-size);
+    padding-inline: 0.6rem;
+  }
+</style>
