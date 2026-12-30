@@ -311,6 +311,28 @@ function readValue(input: HTMLInputElement | HTMLSelectElement) {
     null
   );
 }
+function syncPrices(source?: HTMLInputElement) {
+  const total = field("total_price");
+  const prices = Array.from(
+    form.querySelectorAll<HTMLInputElement>('[name="actual_price"]'),
+  );
+  if (source === total) {
+    if (prices.length === 1 && total.validity.valid) {
+      prices[0].value = total.value;
+      formatAmount(prices[0]);
+    }
+    return;
+  }
+  if (source && source.name !== "actual_price") return;
+  if (prices.some((input) => !input.validity.valid)) return;
+  // Sum in cents so decimal USD amounts don't introduce rounding artifacts.
+  const cents = prices.reduce(
+    (sum, input) => sum + Math.round(Number(readValue(input)) * 100),
+    0,
+  );
+  total.value = prices.some((input) => input.value) ? String(cents / 100) : "";
+  formatAmount(total);
+}
 function amounts() {
   const usd = field("currency").value === "USD";
   for (const label of form.querySelectorAll("[data-unit]"))
@@ -319,7 +341,10 @@ function amounts() {
     "[data-amount]",
   )) {
     formatAmount(input);
-    input.oninput = () => formatAmount(input);
+    input.oninput = () => {
+      formatAmount(input);
+      syncPrices(input);
+    };
     input.inputMode = usd ? "decimal" : "numeric";
   }
 }
@@ -343,6 +368,7 @@ function work(values: Values = {}) {
     );
   node.querySelector("button")!.onclick = () => {
     node.remove();
+    syncPrices();
     markDirty();
     updateButtons();
   };
@@ -651,6 +677,9 @@ async function openBooking(id?: string) {
       }
       birth.value = birth.value.replaceAll("-", "");
       data.images.forEach((image) => showPhoto(image, data.id, seq));
+    } else {
+      field("consent_date").value = kst();
+      selectConsents();
     }
     if (data?.tattoos.length) data.tattoos.forEach(work);
     else work();
@@ -672,15 +701,16 @@ async function openBooking(id?: string) {
     if (seq === opening) $("notice").textContent = String(e);
   }
 }
-$("select-consents").onclick = () => {
+function selectConsents() {
   for (const box of $("consents").querySelectorAll<HTMLInputElement>(
     'input[type="checkbox"]',
   )) {
-    if (!box.checked) {
-      box.checked = true;
-      markDirty();
-    }
+    box.checked = true;
   }
+}
+$("select-consents").onclick = () => {
+  selectConsents();
+  markDirty();
 };
 const receiptButton = $<HTMLButtonElement>("make-receipt");
 function markDirty() {
