@@ -24,7 +24,7 @@ const intro = [
     <section hidden id="catalog" aria-label="Everything Club Members">
       <div class="intro" lang="en">
         {intro.map((text, i) => (
-          <p data-lettering={text}>
+          <p>
             {text}
             <span lang="ko">{translations[i]}</span>
           </p>
@@ -117,7 +117,6 @@ const intro = [
     padding-inline: clamp(0.5rem, 2vw, 2rem);
   }
   .intro {
-    isolation: isolate;
     font: italic 400 clamp(0.775rem, 1.775vw, 1.675rem)/0.82 var(--font-display);
     color: var(--color-sky-blue);
     letter-spacing: -0.035em;
@@ -127,19 +126,8 @@ const intro = [
     word-break: keep-all;
   }
   .intro p {
-    position: relative;
     margin: 0;
     white-space: pre-line;
-  }
-  .intro p::before {
-    content: attr(data-lettering) / "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    user-select: none;
-    color: #ffeb99;
-    -webkit-text-stroke: 0.2em #ffeb99;
   }
   .intro p + p {
     margin-block-start: 0.75em;
