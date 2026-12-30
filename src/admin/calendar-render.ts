@@ -1,5 +1,5 @@
 import { eventName, type CalendarEvent } from "./calendar-events";
-import { weekBars } from "./calendar-layout";
+import { dayLaneCounts, weekBars } from "./calendar-layout";
 import { placeName } from "./work-location";
 import { kst } from "./calendar-api";
 import { rangeText } from "./calendar-overlap";
@@ -91,20 +91,20 @@ export function calendarView(
       else byDate.set(row.date, [row]);
     }
     const today = kst();
-    let lanes = 0;
+    let lanes: number[] = [];
     for (let i = 0; i < Math.ceil((days + offset) / 7) * 7; i++) {
       const day = i - offset + 1,
         cell = document.createElement("div");
       const week = Math.floor(i / 7) + 1;
       if (i % 7 === 0) {
-        lanes = 0;
         const dates = Array.from({ length: 7 }, (_, j) =>
           day + j < 1 || day + j > days
             ? ""
             : month.value + "-" + String(day + j).padStart(2, "0"),
         );
-        for (const { event, first, last, lane } of weekBars(visible, dates)) {
-          lanes = Math.max(lanes, lane + 1);
+        const bars = weekBars(visible, dates);
+        lanes = dayLaneCounts(bars);
+        for (const { event, first, last, lane } of bars) {
           const bar = button(
             event.kind === "HOLIDAY" ? event.title || "휴일" : placeName(event),
             () => openEvent(selected, event),
@@ -130,7 +130,7 @@ export function calendarView(
       const number = button(String(day), () => selectDay(date));
       number.setAttribute("aria-label", date);
       if (date === today) number.className = "today";
-      number.style.marginBottom = lanes * 1.5 + "rem";
+      number.style.marginBottom = lanes[i % 7] * 1.5 + "rem";
       cell.append(number);
       cell.onclick = (e) => {
         if (e.target === cell) selectDay(date);

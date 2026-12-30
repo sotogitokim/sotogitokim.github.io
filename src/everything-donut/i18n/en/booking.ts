@@ -35,7 +35,7 @@ export const labels: typeof Korean.labels = {
   viewConsent: "View details",
   consentWarning: "Open View details and confirm the required consents.",
   requiredConsent: "This consent is required to copy the booking form.",
-  agreeAll: "Agree to all (including optional photography)",
+  agreeAll: "Agree to all",
   applyConsent: "Confirm",
   personalTitle: "Collection and use of booking information",
   personalItems:

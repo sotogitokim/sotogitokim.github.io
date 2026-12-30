@@ -14,7 +14,7 @@ export const labels = {
   viewConsent: "자세히 보기",
   consentWarning: "자세히 보기에서 필수 동의사항을 확인해 주세요.",
   requiredConsent: "이 항목에 동의해야 예약 양식을 복사할 수 있습니다.",
-  agreeAll: "모두 동의하기 (선택 항목 포함)",
+  agreeAll: "모두 동의하기",
   applyConsent: "확인",
   personalTitle: "예약 정보 수집 및 이용",
   personalItems:
