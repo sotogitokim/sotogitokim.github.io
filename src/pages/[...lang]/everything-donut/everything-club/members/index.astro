@@ -15,7 +15,7 @@ const intro = [
   "These organisms are members of Everything Club.",
   "Each has its own form and story, and exists in its own way.",
   "Every organism is given a unique serial number and recorded here.",
-  "These designs can be tattooed more than once. Choose an organism you love, wear it on your skin, and become a new member of Everything Club.",
+  "These designs can be tattooed more than once. Choose an organism you love, wear it on your skin,\nand become a new member\nof Everything Club.",
 ];
 ---
 
@@ -47,8 +47,8 @@ const intro = [
       </label>
     </section>
     <dialog id="sheet" aria-label="Everything Club Member">
-      <div class="sheet-tools">
-        <button id="close-sheet" type="button" lang="en" autofocus>
+      <div class="sheet-tools" tabindex="-1" autofocus>
+        <button id="close-sheet" type="button" lang="en">
           [ &lt;- ALL MEMBERS ]
         </button>
       </div>
@@ -127,6 +127,7 @@ const intro = [
   }
   .intro p {
     margin: 0;
+    white-space: pre-line;
   }
   .intro p + p {
     margin-block-start: 0.75em;
@@ -165,7 +166,7 @@ const intro = [
   label,
   #lookup,
   #lookup::placeholder {
-    font-size: 0.9rem;
+    font-size: calc(clamp(0.75rem, 1vw, 0.875rem) * 0.86);
     font-weight: 400;
   }
   input {
@@ -204,10 +205,12 @@ const intro = [
     --caption-size: 0.85rem;
   }
   .sheet-tools {
+    outline: none;
     display: flex;
     justify-content: flex-start;
   }
   #close-sheet {
+    -webkit-tap-highlight-color: transparent;
     background: none;
     border: none;
     cursor: pointer;
@@ -285,8 +288,8 @@ const intro = [
   #portrait {
     display: block;
     margin-inline: auto;
-    max-width: min(45%, 19svh);
-    max-height: 24svh;
+    max-width: min(56%, 24svh);
+    max-height: 30svh;
     width: auto;
     height: auto;
   }
@@ -324,6 +327,12 @@ const intro = [
     line-height: 1.25;
   }
   @media (max-width: 720px) {
+    .intro {
+      margin-bottom: clamp(5rem, 14vw, 7rem);
+    }
+    #collection {
+      row-gap: calc(clamp(5rem, 14vw, 7rem) - 4px);
+    }
     #sheet-scroll {
       padding-inline: 0;
     }
