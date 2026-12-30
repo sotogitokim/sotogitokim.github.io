@@ -1,11 +1,26 @@
 import { resizeText } from "./resize-text";
-import { initEvents, eventName, type CalendarEvent } from "./calendar-events";
-import { weekBars } from "./calendar-layout";
+import { initEvents } from "./calendar-events";
+import { button, calendarView } from "./calendar-render";
+import { initPrices, readValue } from "./calendar-price";
+import {
+  patchMonth,
+  type Change,
+  type Entry,
+  type MonthData,
+} from "./calendar-data";
+import {
+  mins,
+  clock,
+  atMinute,
+  inactive,
+  overlapChecker,
+  overlapLabel,
+} from "./calendar-overlap";
 import { parseBooking } from "./booking-parser";
 import { uploadPhotos } from "./calendar-upload";
 import { finishQuery } from "./auth";
 import { monthCache } from "./month-cache";
-import { initPlace, placeName, type Place } from "./work-location";
+import { initPlace, type Place } from "./work-location";
 import { kst, request, type Currency } from "./calendar-api";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -23,16 +38,6 @@ const statusLabel = (value: string) =>
     : (Array.from(filter.options).find((o) => o.value === value)?.text ??
       value);
 const places = initPlace();
-type Entry = Place & {
-  title: string | null;
-  id: string;
-  name: string | null;
-  code: string;
-  date: string;
-  time: string;
-  minutes: number | null;
-  status: string;
-};
 type Values = Record<string, string | boolean | number | null>;
 type Detail = Place & {
   title: string | null;
@@ -54,29 +59,17 @@ type Detail = Place & {
   duration: number | null;
   total_price: number | null;
 };
-type MonthData = { legacy?: boolean; rows: Entry[]; events: CalendarEvent[] };
-let legacy = false;
-let events: CalendarEvent[] = [];
+let active: MonthData = { rows: [], events: [] };
+function applyChange(change: Change) {
+  months.forEach((data, key) => {
+    if (data !== active) patchMonth(data, key, change);
+  });
+  if (loadedMonth) patchMonth(active, loadedMonth, change);
+}
 const openEvent = initEvents((id, saved) => {
-  const patch = (data: MonthData, key: string) => {
-    data.events = data.events.filter((e) => e.id !== id);
-    if (
-      saved &&
-      saved.start.slice(0, 7) <= key &&
-      saved.end > key + "-01T00:00"
-    ) {
-      data.events.push(saved);
-      data.events.sort(
-        (a, b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end),
-      );
-    }
-  };
-  months.forEach(patch);
+  applyChange({ kind: "event", id, saved });
   if (saved) search.value = filter.value = "";
-  const data = { rows, events };
-  patch(data, loadedMonth);
-  events = data.events;
-  if (!loadedMonth || (saved && !events.includes(saved))) {
+  if (!loadedMonth || (saved && !active.events.includes(saved))) {
     cancelMonth();
     void load(saved?.start.slice(0, 10) ?? selected);
   } else {
@@ -86,158 +79,25 @@ const openEvent = initEvents((id, saved) => {
   }
 });
 $("create-event").onclick = () => openEvent(selected);
-let rows: Entry[] = [],
-  selected = kst(),
+let selected = kst(),
   current: Detail | undefined,
   opening = 0,
   busy = false,
   dirty = false;
 let urls: string[] = [];
-function button(label: string, onClick: () => void) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.textContent = label;
-  b.onclick = onClick;
-  return b;
-}
-function selectDay(day: string) {
-  selected = day;
-  render();
-}
+const draw = calendarView(
+  month,
+  search,
+  filter,
+  statusLabel,
+  (date) => {
+    selected = date;
+  },
+  openBooking,
+  openEvent,
+);
 function render() {
-  const grid = $("grid"),
-    list = $("entries");
-  for (const id of ["create-event", "create", "add", "clear-month"])
-    $(id).hidden = legacy;
-  grid.replaceChildren();
-  list.replaceChildren();
-  const [year, m] = month.value.split("-").map(Number);
-  if (!m) return;
-  const offset = new Date(year, m - 1, 1).getDay(),
-    days = new Date(year, m, 0).getDate();
-  const query = search.value.trim().toLowerCase();
-  const matches = rows.filter(
-    (r) =>
-      (!filter.value || filter.value === r.status) &&
-      [r.code, r.name, r.title].join(" ").toLowerCase().includes(query),
-  );
-  const visible = events.filter(
-    (e) =>
-      (!filter.value || filter.value === e.kind) &&
-      eventName(e).toLowerCase().includes(query),
-  );
-  for (const e of visible) {
-    if (e.start.slice(0, 10) <= selected && e.end > selected + "T00:00")
-      list.append(
-        button(eventName(e) + " · " + eventRange(e), () =>
-          openEvent(selected, e),
-        ),
-      );
-  }
-  const byDate = new Map<string, Entry[]>();
-  for (const row of matches) {
-    const group = byDate.get(row.date);
-    if (group) group.push(row);
-    else byDate.set(row.date, [row]);
-  }
-  const today = kst();
-  let lanes = 0;
-  for (let i = 0; i < Math.ceil((days + offset) / 7) * 7; i++) {
-    const day = i - offset + 1,
-      cell = document.createElement("div");
-    const week = Math.floor(i / 7) + 1;
-    if (i % 7 === 0) {
-      lanes = 0;
-      const dates = Array.from({ length: 7 }, (_, j) =>
-        day + j < 1 || day + j > days
-          ? ""
-          : month.value + "-" + String(day + j).padStart(2, "0"),
-      );
-      for (const { event, first, last, lane } of weekBars(visible, dates)) {
-        lanes = Math.max(lanes, lane + 1);
-        const bar = button(
-          event.kind === "HOLIDAY" ? event.title || "휴일" : placeName(event),
-          () => openEvent(selected, event),
-        );
-        bar.className = "event-bar " + event.kind;
-        bar.title = eventName(event) + " · " + eventRange(event);
-        bar.setAttribute("aria-label", bar.title);
-        bar.style.gridColumn = first + 1 + " / " + (last + 2);
-        bar.style.gridRow = String(week);
-        bar.style.marginTop = 2.05 + lane * 1.5 + "rem";
-        grid.append(bar);
-      }
-    }
-    cell.style.gridArea = week + " / " + ((i % 7) + 1);
-    grid.append(cell);
-    if (day < 1 || day > days) {
-      cell.className = "empty";
-      continue;
-    }
-    const date = month.value + "-" + String(day).padStart(2, "0");
-    cell.className = "day" + (date === selected ? " selected" : "");
-    const number = button(String(day), () => selectDay(date));
-    number.setAttribute("aria-label", date);
-    if (date === today) number.className = "today";
-    number.style.marginBottom = lanes * 1.5 + "rem";
-    cell.append(number);
-    cell.onclick = (e) => {
-      if (e.target === cell) selectDay(date);
-    };
-    for (const r of byDate.get(date) ?? []) {
-      const range = rangeText(r);
-      const title = [
-        range,
-        r.title,
-        r.name || r.code,
-        r.name ? r.code : "",
-        statusLabel(r.status),
-        placeName(r),
-        r.minutes ? r.minutes + "분" : "",
-      ]
-        .filter(Boolean)
-        .join(" · ");
-      const [startLabel, endLabel] = range.split("~");
-      const block = button(startLabel, () => selectDay(date));
-      if (endLabel) {
-        const end = document.createElement("span");
-        end.className = "end-time";
-        end.textContent = "~" + endLabel;
-        block.append(end);
-      }
-      block.className = "block";
-      block.dataset.status = r.status;
-      block.title = title;
-      block.setAttribute("aria-label", title);
-      const name = document.createElement("span");
-      name.textContent =
-        (r.title || r.name || r.code) + " · " + statusLabel(r.status);
-      block.append(name);
-      cell.append(block);
-      if (date === selected)
-        list.append(
-          button(
-            [r.code, statusLabel(r.status), range, r.title]
-              .filter(Boolean)
-              .join(" · "),
-            () => void openBooking(r.id),
-          ),
-        );
-    }
-  }
-  if (legacy)
-    for (const item of list.querySelectorAll("button")) item.disabled = true;
-  $("date-title").textContent =
-    selected + " · " + list.childElementCount + "건";
-  if (!list.childElementCount) list.textContent = "표시할 일정이 없습니다.";
-  $("notice").textContent =
-    month.value +
-    " · " +
-    (matches.length + visible.length) +
-    "건" +
-    (legacy
-      ? " · 예약 목록만 표시 중입니다. 서버 업데이트 후 새로고침해 주세요."
-      : "");
+  draw(active, selected);
 }
 let loadedMonth = "";
 const months = monthCache<MonthData>();
@@ -252,9 +112,6 @@ async function fetchMonth(
     throw Error("캘린더 서버 업데이트가 필요합니다.");
   return result;
 }
-function eventRange(e: CalendarEvent) {
-  return [e.start, e.end].map((t) => t.replace("T", " ")).join(" ~ ");
-}
 let pendingMonth: { key: string; controller: AbortController } | undefined;
 function cancelMonth() {
   pendingMonth?.controller.abort();
@@ -265,6 +122,7 @@ async function load(
   mode: "move" | "refresh" | "initial" = "move",
 ) {
   const key = date.slice(0, 7);
+  cancelDetail();
   opening++;
   if (selected.slice(0, 7) !== key) {
     retryPhotos.hidden = true;
@@ -278,14 +136,12 @@ async function load(
   const cached = months.get(key);
   if (cached) {
     loadedMonth = key;
-    legacy = false;
-    ({ rows, events } = cached);
+    active = cached;
     render();
     return;
   }
   loadedMonth = "";
-  events = [];
-  rows = [];
+  active = { rows: [], events: [] };
   render();
   $("notice").textContent = "불러오는 중…";
   const controller = new AbortController();
@@ -298,9 +154,8 @@ async function load(
     const result = await fetchMonth(key, signal);
     if (!signal.aborted) {
       loadedMonth = key;
-      legacy = !!result.legacy;
-      if (!legacy) months.set(key, result);
-      ({ rows, events } = result);
+      if (!result.legacy) months.set(key, result);
+      active = result;
       render();
     }
   } catch (e) {
@@ -310,6 +165,7 @@ async function load(
   }
 }
 window.addEventListener("pagehide", () => {
+  cancelDetail();
   months.clear();
   cancelMonth();
 });
@@ -376,6 +232,12 @@ async function clearSelectedMonth(retry = false) {
     clearMonth.disabled = retryPhotos.disabled = false;
     if (clearing) {
       months.drop(target);
+      const removeCarry = (data: MonthData) => {
+        if (data.carry)
+          data.carry = data.carry.filter((r) => r.date.slice(0, 7) !== target);
+      };
+      months.forEach(removeCarry);
+      removeCarry(active);
       if (pendingMonth?.key === target) cancelMonth();
       if (month.value === target) await load(selected, "refresh");
     }
@@ -397,77 +259,7 @@ month.onchange = () => {
 };
 search.oninput = filter.onchange = render;
 $("add").onclick = $("create").onclick = () => void openBooking();
-function formatAmount(input: HTMLInputElement) {
-  const raw = input.value.replaceAll(",", "");
-  const usd = field("currency").value === "USD";
-  const valid = (usd ? /^\d+(\.\d{0,2})?$/ : /^\d+$/).test(raw);
-  input.setCustomValidity(
-    !input.value || valid
-      ? ""
-      : usd
-        ? "달러는 소수점 둘째 자리까지 입력해 주세요."
-        : "원화는 0 이상의 정수로 입력해 주세요.",
-  );
-  if (!valid) return;
-  const [integer, fraction] = raw.split(".");
-  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  const formatted = fraction === undefined ? grouped : grouped + "." + fraction;
-  if (formatted === input.value) return;
-  const before = input.value
-    .slice(0, input.selectionStart ?? input.value.length)
-    .replaceAll(",", "").length;
-  let cursor = 0;
-  for (let count = 0; count < before; cursor++) {
-    if (formatted[cursor] !== ",") count++;
-  }
-  input.value = formatted;
-  input.setSelectionRange(cursor, cursor);
-}
-function readValue(input: HTMLInputElement | HTMLSelectElement) {
-  const value = input.value.trim();
-  return (
-    (input.hasAttribute("data-amount") ? value.replaceAll(",", "") : value) ||
-    null
-  );
-}
-function syncPrices(source?: HTMLInputElement) {
-  const total = field("total_price");
-  const prices = Array.from(
-    form.querySelectorAll<HTMLInputElement>('[name="actual_price"]'),
-  );
-  if (source === total) {
-    if (prices.length === 1 && total.validity.valid) {
-      prices[0].value = total.value;
-      formatAmount(prices[0]);
-    }
-    return;
-  }
-  if (source && source.name !== "actual_price") return;
-  if (prices.some((input) => !input.validity.valid)) return;
-  // Sum in cents so decimal USD amounts don't introduce rounding artifacts.
-  const cents = prices.reduce(
-    (sum, input) => sum + Math.round(Number(readValue(input)) * 100),
-    0,
-  );
-  total.value = prices.some((input) => input.value) ? String(cents / 100) : "";
-  formatAmount(total);
-}
-function amounts() {
-  const usd = field("currency").value === "USD";
-  for (const label of form.querySelectorAll("[data-unit]"))
-    label.textContent = usd ? "USD" : "원";
-  for (const input of form.querySelectorAll<HTMLInputElement>(
-    "[data-amount]",
-  )) {
-    formatAmount(input);
-    input.oninput = () => {
-      formatAmount(input);
-      syncPrices(input);
-    };
-    input.inputMode = usd ? "decimal" : "numeric";
-  }
-}
-field("currency").onchange = amounts;
+const { syncPrices, amounts } = initPrices(form, field);
 function work(values: Values = {}) {
   const node = $<HTMLTemplateElement>(
     "work",
@@ -492,15 +284,16 @@ function work(values: Values = {}) {
     updateButtons();
   };
   $("tattoos").append(node);
-  updateButtons();
+  return node;
 }
 function updateButtons() {
   for (const b of $("tattoos").querySelectorAll("button"))
     b.hidden = $("tattoos").childElementCount === 1;
 }
 $("more").onclick = () => {
-  work();
-  amounts();
+  const node = work();
+  updateButtons();
+  amounts(node);
   markDirty();
 };
 let pending: File[] = [];
@@ -605,20 +398,6 @@ const finish = field("endTime");
 const normalizeTime = (value: string) =>
   value.replace(/^(\d{2})(\d{2})$/, "$1:$2");
 const startTime = () => normalizeTime(start.value);
-function mins(time: string) {
-  const [h, m] = time.split(":").map(Number);
-  return h * 60 + m;
-}
-function clock(minutes: number) {
-  return [Math.floor(minutes / 60) % 24, minutes % 60]
-    .map((n) => String(n).padStart(2, "0"))
-    .join(":");
-}
-function rangeText(r: Pick<Entry, "status" | "time" | "minutes">) {
-  if (!r.minutes) return r.time;
-  const end = mins(r.time) + r.minutes;
-  return r.time + "~" + (end >= 1440 ? "다음날 " : "") + clock(end);
-}
 function syncEnd() {
   if (!start.value || !start.validity.valid) return;
   const duration = Number(field("duration").value);
@@ -635,15 +414,33 @@ function syncDuration() {
   $("next-day").textContent = finish.value && diff <= 0 ? "다음날 종료" : "";
 }
 const warning = $("overlap");
-const inactive = (status: string) =>
-  status === "CANCELLED" || status === "NO_SHOW";
-const atMinute = (date: string, time: string) =>
-  Date.parse(date) / 60000 + mins(time);
-let overlapTimer = 0;
-const checking = new Set<string>();
+const checkOverlap = overlapChecker(
+  (key) => (key === loadedMonth ? active : months.get(key)),
+  async (start, end, signal) => {
+    const result = await request(
+      "month",
+      {
+        month: start.slice(0, 7),
+        events: true,
+        windowStart: start,
+        windowEnd: end,
+      },
+      signal,
+    );
+    if (!Array.isArray(result.slots)) throw Error("일정 조회 불가");
+    return result.slots;
+  },
+  (slots) => {
+    warning.textContent = slots.length
+      ? slots.map((s) => overlapLabel(s, statusLabel)).join(" / ") +
+        " 일정과 겹칩니다."
+      : "";
+  },
+  () => {
+    warning.textContent = "일정 중복을 확인하지 못했습니다.";
+  },
+);
 function showOverlap() {
-  clearTimeout(overlapTimer);
-  warning.textContent = "";
   const date = field("date").value;
   if (
     !date ||
@@ -651,68 +448,18 @@ function showOverlap() {
     !start.value ||
     !start.validity.valid ||
     !finish.validity.valid
-  )
+  ) {
+    checkOverlap.clear();
     return;
+  }
   const from = atMinute(date, startTime());
   const until = from + Math.max(1, Number(field("duration").value));
-  if (!Number.isFinite(new Date(until * 60000).getTime())) return;
-  const monthAt = (minute: number) =>
-    new Date(minute * 60000).toISOString().slice(0, 7);
-  const keys = new Set([
-    monthAt(from),
-    monthAt(from - 1440),
-    monthAt(until - 1),
-  ]);
-  const conflicts = [];
-  const seen = new Set<string>();
-  const missing: string[] = [];
-  for (const key of keys) {
-    const list = key === loadedMonth ? { rows, events } : months.get(key);
-    if (!list && !checking.has(key)) missing.push(key);
-    for (const event of list?.events ?? []) {
-      if (event.kind !== "HOLIDAY" || seen.has(event.id)) continue;
-      seen.add(event.id);
-      if (
-        Date.parse(event.start + "Z") / 60000 < until &&
-        Date.parse(event.end + "Z") / 60000 > from
-      )
-        conflicts.push(eventName(event) + " · " + eventRange(event));
-    }
-    for (const r of list?.rows ?? []) {
-      if (r.id === current?.id || inactive(r.status)) continue;
-      const other = atMinute(r.date, r.time);
-      if (other < until && from < other + Math.max(1, r.minutes ?? 0))
-        conflicts.push(
-          [r.date, rangeText(r), r.title, statusLabel(r.status)]
-            .filter(Boolean)
-            .join(" · "),
-        );
-    }
-  }
-  if (conflicts.length)
-    warning.textContent = conflicts.join(" / ") + " 일정과 겹칩니다.";
-  if (missing.length) {
-    const seq = opening;
-    overlapTimer = window.setTimeout(async () => {
-      if (seq !== opening || busy) return;
-      missing.forEach((key) => checking.add(key));
-      try {
-        await Promise.all(
-          missing.map(async (key) => {
-            const entries = await fetchMonth(key);
-            if (entries.legacy) throw Error("일정 조회 불가");
-            if (seq === opening && !busy) months.set(key, entries);
-          }),
-        );
-        if (seq === opening && !busy) showOverlap();
-      } catch {
-        // Saving remains available when another month's schedule is offline.
-      } finally {
-        missing.forEach((key) => checking.delete(key));
-      }
-    }, 300);
-  }
+  if (!Number.isFinite(new Date(until * 60000).getTime()))
+    return checkOverlap.clear();
+  checkOverlap.check(from, until, current?.id);
 }
+start.oninput = field("duration").oninput = syncEnd;
+finish.oninput = syncDuration;
 for (const control of [
   start,
   finish,
@@ -723,20 +470,29 @@ for (const control of [
   control.addEventListener("input", showOverlap);
   control.addEventListener("change", showOverlap);
 }
-start.oninput = field("duration").oninput = syncEnd;
-finish.oninput = syncDuration;
 for (const input of [start, finish]) {
   input.onblur = () => {
     if (input.validity.valid) input.value = normalizeTime(input.value);
   };
   input.onfocus = () => input.select();
 }
+let pendingDetail: { id: string; controller: AbortController } | undefined;
+function cancelDetail() {
+  pendingDetail?.controller.abort();
+  pendingDetail = undefined;
+}
 async function openBooking(id?: string) {
-  if (busy) return;
+  if (busy || (id && pendingDetail?.id === id)) return;
+  cancelDetail();
+  if (id) pendingDetail = { id, controller: new AbortController() };
   const seq = ++opening;
   try {
     const data: Detail | undefined = id
-      ? await request("detail", { id, singleDuration: true })
+      ? await request(
+          "detail",
+          { id, singleDuration: true },
+          pendingDetail?.controller.signal,
+        )
       : undefined;
     if (seq !== opening) return;
     resetPaste();
@@ -786,6 +542,7 @@ async function openBooking(id?: string) {
     else work();
     $("paste-toggle").hidden = !!current?.locked;
     syncEnd();
+    updateButtons();
     amounts();
     calendarScroll = window.scrollY;
     history.pushState({ ...history.state, bookingEditor: true }, "");
@@ -795,6 +552,8 @@ async function openBooking(id?: string) {
     dialog.scrollTop = 0;
   } catch (e) {
     if (seq === opening) $("notice").textContent = String(e);
+  } finally {
+    if (seq === opening) pendingDetail = undefined;
   }
 }
 const pasteText = $<HTMLTextAreaElement>("paste-text");
@@ -855,6 +614,7 @@ $("paste-apply").onclick = () => {
             ?.value ?? "",
       });
     });
+    updateButtons();
     amounts();
     markDirty();
     resetPaste();
@@ -898,6 +658,7 @@ function close(fromHistory = false) {
     return;
   }
   opening++;
+  checkOverlap.clear();
   resetPaste();
   dialog.close();
   form.reset();
@@ -938,18 +699,9 @@ function receiptUrl(
 }
 async function updateMonth(entry: Entry) {
   search.value = filter.value = "";
-  if (loadedMonth !== entry.date.slice(0, 7)) {
-    months.drop(loadedMonth);
-    cancelMonth();
-    return load(entry.date, "refresh");
-  }
+  applyChange({ kind: "booking", id: entry.id, saved: entry });
+  if (loadedMonth !== entry.date.slice(0, 7)) return load(entry.date);
   selected = entry.date;
-  rows = rows.filter((r) => r.id !== entry.id);
-  rows.push(entry);
-  rows.sort(
-    (a, b) => a.time.localeCompare(b.time) || a.code.localeCompare(b.code),
-  );
-  months.update(loadedMonth, { rows, events });
   render();
 }
 function lock(value: boolean) {
@@ -1090,8 +842,7 @@ $("remove").onclick = async () => {
       updated_at,
       remove_stats,
     });
-    rows = rows.filter((row) => row.id !== id);
-    months.update(loadedMonth, { rows, events });
+    applyChange({ kind: "booking", id });
     dirty = false;
     lock(false);
     close();
