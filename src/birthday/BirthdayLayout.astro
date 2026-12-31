@@ -1,0 +1,39 @@
+---
+interface Props {
+  title: string;
+}
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{Astro.props.title}</title>
+  </head>
+  <body>
+    <main>
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style>
+  body {
+    margin: 0;
+    background: white;
+    color: #171717;
+    font-family: system-ui, "Apple SD Gothic Neo", sans-serif;
+  }
+  main {
+    box-sizing: border-box;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    text-align: center;
+    word-break: keep-all;
+  }
+</style>

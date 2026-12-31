@@ -1,0 +1,328 @@
+---
+import Cake from "./Cake.astro";
+const colors = ["red", "#ec6900", "#009500", "blue", "#9500ff", "#ff0080"];
+---
+
+<div class="party">
+  <div class="stage">
+    <h1 lang="en">
+      {Array.from("Happy Birthday", (letter, i) => (
+        <span style={{ color: colors[i % colors.length] }}>{letter}</span>
+      ))}
+    </h1>
+    <img class="car" src="/birthday/party-1.webp" alt="운전하는 가영이" />
+    <img class="rain" src="/birthday/party-2.webp" alt="우산을 든 가영이" />
+    <img class="cup" src="/birthday/party-4.webp" alt="컵을 든 가영이" />
+    <div class="poem">
+      <p>
+        <b>백</b> 백살까지 살
+      </p>
+      <p>
+        <b>가</b> 가영아
+      </p>
+      <p>
+        <b>영</b> 영영 행복하렴~
+      </p>
+    </div>
+    <div class="dancer">
+      <img src="/birthday/party-5.webp" alt="생일 주인공 백가영" />
+      <svg viewBox="0 0 74 62" aria-hidden="true">
+        <path
+          d="M5 54 49 7 62 57 3 55"
+          fill="yellow"
+          stroke="black"
+          stroke-width="2"
+        />
+        <path
+          d="m17 41 39 4m-28-15 25 2m-13-14 10 2M42 4l13 6m-11 2 9-10"
+          stroke="red"
+          stroke-width="5"
+        />
+      </svg>
+    </div>
+    <button type="button" id="candles">
+      <Cake />
+      <span id="wish-text" aria-live="polite">
+        초 끄기 (클릭)
+      </span>
+    </button>
+    <div class="shouts" aria-hidden="true">
+      {[0, 1, 2, 3].map((n) => (
+        <strong style={{ animationDelay: n * 2 + "s" }}>
+          {n % 2 === 0 ? "빠가사리!" : "빡가영!"}
+        </strong>
+      ))}
+    </div>
+  </div>
+  <div aria-hidden="true" class="glitter">
+    {Array.from({ length: 18 }, (_, i) => (
+      <i
+        style={{
+          left: (i % 2 ? 78 : 0) + ((i * 7) % 17) + "%",
+          top: ((i * 29) % 91) + 4 + "%",
+          color: colors[i % 6],
+          animationDelay: -i * 0.33 + "s",
+        }}
+      >
+        {["✧", "☆", "*", "✦", "♡"][i % 5]}
+      </i>
+    ))}
+  </div>
+  <canvas aria-hidden="true"></canvas>
+</div>
+<script>
+  import "./confetti";
+</script>
+<style>
+  .party {
+    position: fixed;
+    inset: 0;
+    overflow: auto;
+    background:
+      url("/birthday/tile.svg") repeat,
+      repeating-linear-gradient(135deg, #ffffff45 0 8px, transparent 8px 16px),
+      linear-gradient(
+        #ff9cdc,
+        #ffeda2 24%,
+        #b4ffd9 44%,
+        #a4ecff 60%,
+        #d4adff 82%,
+        #ff9cdc
+      );
+    color: black;
+    font:
+      14px/1.3 Gulim,
+      "굴림",
+      sans-serif;
+    overflow-x: hidden;
+    --unit: min(1vw, 0.47svh, 5px);
+  }
+  .stage {
+    position: relative;
+    max-width: 1050px;
+    margin: auto;
+    height: 100svh;
+    min-height: 570px;
+  }
+  h1 {
+    font:
+      bold italic calc(12 * var(--unit))/1 "Times New Roman",
+      serif;
+    letter-spacing: -0.06em;
+    position: absolute;
+    top: 4%;
+    left: 0;
+    right: 0;
+    margin: 0;
+    text-shadow:
+      2px 2px white,
+      4px 4px #aa70be;
+  }
+  h1 span:nth-child(3n) {
+    position: relative;
+    top: 5px;
+  }
+  img {
+    display: block;
+  }
+  .car,
+  .rain,
+  .cup,
+  .dancer {
+    position: absolute;
+  }
+  .car {
+    left: 4%;
+    top: 19%;
+    width: min(41%, 29svh);
+    rotate: -9deg;
+  }
+  .rain {
+    right: 8%;
+    top: 14%;
+    width: min(28%, 22svh);
+    rotate: 14deg;
+  }
+  .cup {
+    left: 4%;
+    bottom: 9%;
+    width: min(21%, 18svh);
+    rotate: 7deg;
+  }
+  .dancer {
+    right: 6%;
+    bottom: 4%;
+    width: min(23%, 13svh);
+    animation: dance 0.95s steps(1) infinite;
+    transform-origin: bottom;
+  }
+  .dancer img {
+    width: 100%;
+  }
+  .poem {
+    text-shadow:
+      1px 1px white,
+      -1px -1px white;
+    position: absolute;
+    top: 49%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: left;
+    font-size: clamp(19px, min(5.9vw, 3.5svh), 32px);
+    white-space: nowrap;
+    font-weight: bold;
+    letter-spacing: -0.05em;
+  }
+  .poem p {
+    margin: 0;
+    line-height: 1.22;
+  }
+  .poem b {
+    display: inline-block;
+    font: bold 1.65em/1.24 serif;
+    color: red;
+    text-shadow: 2px 2px yellow;
+    margin-right: 0.16em;
+    vertical-align: middle;
+  }
+  .poem p:nth-child(2) b {
+    color: blue;
+  }
+  .poem p:last-child b {
+    color: #ff00b7;
+  }
+  .dancer svg {
+    position: absolute;
+    width: 70%;
+    top: -24%;
+    left: 9%;
+    rotate: -9deg;
+  }
+  button {
+    position: absolute;
+    left: 48%;
+    bottom: 5%;
+    transform: translateX(-50%);
+    border: 0;
+    background: none;
+    color: black;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+  }
+  #wish-text {
+    display: inline-block;
+    background: #ccc;
+    border: 3px outset #eee;
+    padding: 4px 10px;
+  }
+  button:active #wish-text {
+    border-style: inset;
+  }
+  .shouts strong {
+    position: absolute;
+    pointer-events: none;
+    font:
+      bold italic clamp(17px, 5vw, 32px)/1.1 Gulim,
+      sans-serif;
+    background: yellow;
+    color: blue;
+    opacity: 0;
+    white-space: nowrap;
+    animation: shout 8s steps(1) infinite;
+  }
+  .shouts strong:first-child {
+    right: 6%;
+    top: 32%;
+    rotate: 9deg;
+  }
+  .shouts strong:nth-child(2) {
+    left: 5%;
+    bottom: 33%;
+    rotate: -14deg;
+  }
+  .shouts strong:nth-child(3) {
+    left: 13%;
+    top: 14%;
+    rotate: -5deg;
+  }
+  .shouts strong:last-child {
+    right: 9%;
+    bottom: 29%;
+    rotate: 13deg;
+  }
+  .party :global(#surprise) {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .glitter,
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  i {
+    position: absolute;
+    font: bold 22px serif;
+    animation: shine 1.65s steps(1) infinite;
+  }
+  @keyframes shout {
+    0% {
+      opacity: 1;
+      scale: 0.7;
+    }
+    3%,
+    12% {
+      scale: 1.1;
+      color: red;
+    }
+    7%,
+    16% {
+      scale: 1;
+      color: blue;
+    }
+    20%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes dance {
+    0% {
+      transform: rotate(-9deg);
+    }
+    25% {
+      transform: translateY(-9px);
+    }
+    50% {
+      transform: rotate(10deg);
+    }
+    75% {
+      transform: translateY(-5px) rotate(3deg);
+    }
+  }
+  @keyframes shine {
+    0% {
+      opacity: 0;
+    }
+    50% {
+      opacity: 1;
+    }
+    75% {
+      transform: scale(1.4);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shouts strong:first-child {
+      opacity: 1;
+    }
+    .party * {
+      animation: none !important;
+    }
+  }
+</style>

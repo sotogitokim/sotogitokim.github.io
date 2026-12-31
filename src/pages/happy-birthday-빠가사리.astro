@@ -1,0 +1,18 @@
+---
+import BirthdayLayout from "../birthday/BirthdayLayout.astro";
+import Party from "../birthday/Party.astro";
+---
+
+<BirthdayLayout title="생일 축하해!">
+  <section id="birthday" hidden>
+    <Party />
+  </section>
+</BirthdayLayout>
+
+<script>
+  if (sessionStorage.getItem("birthday:solved") === "yes") {
+    document.getElementById("birthday")!.hidden = false;
+  } else {
+    location.replace("/who-is-백가영/");
+  }
+</script>

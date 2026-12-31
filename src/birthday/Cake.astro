@@ -1,0 +1,48 @@
+<svg
+  viewBox="0 0 156 112"
+  aria-hidden="true"
+  stroke="black"
+  stroke-width="2"
+  fill="none"
+  stroke-linejoin="round"
+>
+  <path d="M1 103l65 2 84-4M15 61l1 37 25 4 58 1 38-5 2-40" fill="#ffb9e0" />
+  <path d="M15 61l6-6 22-5 47-2 33 3 16 7-3 4-19 4-57 3-37-4Z" fill="#fffac4" />
+  <path
+    d="M16 67q8 24 16 3 9 25 21 5 7 17 15 0 10 22 19 1 13 14 23-4 10 15 16-3 6 11 12-6"
+    stroke="white"
+    stroke-width="5"
+  />
+  <path d="M72 58l-2-29 10 1 1 28-11 1" fill="cyan" />
+  <path
+    class="flame"
+    d="M75 28Q58 23 79 2L77 12Q90 27 75 28Z"
+    stroke="red"
+    fill="yellow"
+  />
+  <path d="M75 25v5m-17 54 2 5m29-6-2 6m-21 1 7 5 8-6" />
+</svg>
+<style>
+  svg {
+    width: calc(35 * var(--unit));
+    margin: 0 auto 4px;
+    display: block;
+  }
+  .flame {
+    transform-origin: 75px 27px;
+    animation: fire 0.4s steps(2) infinite alternate;
+  }
+  @keyframes fire {
+    to {
+      transform: rotate(12deg);
+    }
+  }
+  :global(.blown) .flame {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .flame {
+      animation: none;
+    }
+  }
+</style>

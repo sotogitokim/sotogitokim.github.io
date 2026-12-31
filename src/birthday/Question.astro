@@ -1,0 +1,130 @@
+<form>
+  <label for="answer">백가영은 뭐입니까?</label>
+  <div>
+    <input
+      id="answer"
+      type="text"
+      autocomplete="off"
+      spellcheck="false"
+      enterkeyhint="go"
+      aria-describedby="hint"
+      required
+    />
+    <button type="submit" aria-label="정답 확인">
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        aria-hidden="true"
+      >
+        <path d="M3 12h17m-7-7 7 7-7 7" />
+      </svg>
+    </button>
+  </div>
+  <p id="hint" role="status"></p>
+</form>
+<img id="intro" src="/birthday/intro.webp" alt="생일 축하 사진" hidden />
+
+<script>
+  const form = document.querySelector("form")!;
+  const answer = document.querySelector<HTMLInputElement>("#answer")!;
+  const hint = document.getElementById("hint")!;
+  const hints = ["엥? 다시생각해봐", "줴줴야~", "엄....", "야를로히히"];
+  let nextHint = 0;
+  answer.oninput = () => {
+    hint.textContent = "";
+    answer.removeAttribute("aria-invalid");
+  };
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    if (form.inert) return;
+    if (answer.value.trim().normalize() !== "빠가사리") {
+      answer.setAttribute("aria-invalid", "true");
+      hint.textContent = hints[nextHint];
+      nextHint = (nextHint + 1) % hints.length;
+      answer.select();
+      return;
+    }
+    answer.blur();
+    form.inert = true;
+    const intro = document.querySelector<HTMLImageElement>("#intro")!;
+    hint.textContent = "잠깐만…";
+    if (intro.complete && !intro.naturalWidth)
+      intro.src = "/birthday/intro.webp";
+    if (!intro.complete) {
+      await new Promise<void>((resolve) => {
+        intro.onload = intro.onerror = () => resolve();
+      });
+    }
+    if (!intro.naturalWidth) {
+      hint.textContent = "사진을 못 불러왔어. 화살표를 다시 눌러줘!";
+      form.inert = false;
+      return;
+    }
+    intro.hidden = false;
+    form.hidden = true;
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    });
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    sessionStorage.setItem("birthday:solved", "yes");
+    location.replace("/happy-birthday-빠가사리/");
+  };
+</script>
+
+<style>
+  #intro {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    object-fit: cover;
+  }
+  form {
+    width: min(100%, 19rem);
+  }
+  label {
+    font-size: clamp(1.4rem, 6vw, 1.8rem);
+    font-weight: 700;
+    letter-spacing: -0.045em;
+  }
+  div {
+    display: flex;
+    margin-top: 1.75rem;
+    border-bottom: 1px solid currentColor;
+  }
+  input,
+  button {
+    font: inherit;
+    border: 0;
+    background: transparent;
+    color: inherit;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 0 0 0 44px;
+    text-align: center;
+    font-size: 1.125rem;
+    outline: none;
+  }
+  div:focus-within {
+    box-shadow: 0 1px currentColor;
+  }
+  button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+  }
+  p {
+    min-height: 1.5em;
+    margin: 0.875rem 0 0;
+    font-size: 0.875rem;
+    color: #ae2934;
+  }
+</style>
